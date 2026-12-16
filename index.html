@@ -1185,7 +1185,7 @@ pl.fov+=(((camUp&&rv>.5)?zFov:gE>.5?50:72+(pl.sprint?9:0))-pl.fov)*Math.min(1,dt
 cp.copy(cam.position);if(hudB){hudB.style.width=pl.stam*100+'%';hudB.style.background=pl.exh?'#e07a5a':'#d8e6c8'}}
 const toggleFly=()=>{fly=!fly;document.getElementById('x').textContent='Fly: '+(fly?'on':'off');if(fly)cp.copy(cam.position);else{pl.x=cp.x;pl.z=cp.z;pl.y=GH(pl.x,pl.z);pl.vy=0;pl.vx=pl.vz=0;pl.ground=true}};
 document.getElementById('x').onclick=toggleFly;addEventListener('keydown',e=>{if(e.code==='KeyF')toggleFly()});
-function killPlayer(){pl.dead=true;pl.deathT=0;G.lives--;G.deaths++;try{EVT.lost()}catch(e){}$('dtx').textContent=G.lives>0?'YOU WERE TAKEN':'GAME OVER';$('dsb').textContent=G.lives>0?'Lives left: '+G.lives+' — click to try again':MP.on()?'You are out of lives — click to spectate the other players':'Click to start over';camUp=false;mapUp=false;gunAim=false;document.getElementById('vf').style.display='none';if(document.exitPointerLock)document.exitPointerLock();roar(1)}
+function killPlayer(quiet){pl.dead=true;pl.deathT=0;G.lives--;G.deaths++;try{EVT.lost()}catch(e){}$('dtx').textContent=G.lives>0?'YOU WERE TAKEN':'GAME OVER';$('dsb').textContent=G.lives>0?'Lives left: '+G.lives+' — click to try again':MP.on()?'You are out of lives — click to spectate the other players':'Click to start over';camUp=false;mapUp=false;gunAim=false;document.getElementById('vf').style.display='none';if(document.exitPointerLock)document.exitPointerLock();if(!quiet)roar(1)}
 function roar(vol=1){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter(),lfo=AC.createOscillator(),lg=AC.createGain();
 o.type='sawtooth';o2.type='square';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(55,t+1.5);o2.frequency.setValueAtTime(72,t);o2.frequency.exponentialRampToValueAtTime(38,t+1.5);
 f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(300,t+1.5);lfo.frequency.value=22;lg.gain.value=.35*vol;lfo.connect(lg);lg.connect(g.gain);
@@ -1624,6 +1624,8 @@ const WEAP=(()=>{
   // did it hit the creature? then this weapon does its own particular thing to this particular creature
   let eff=null,p=null,hitD=-1;if(!(MAN&&MAN.on)){try{p=MONS.pos();if(p&&!p.hid){to.set(p.x-cam.position.x,(p.y||pl.y+1)-cam.position.y,p.z-cam.position.z);const d=to.length(),rng=w.rail?260:w.quiet?80:id()==='revolver'?90:id()==='shotgun'?w.rng:160;
      if(d<rng&&to.angleTo(gd)<Math.atan(1.6/Math.max(d,1))+.02&&(w.rail||!occluded(cam.position.x,cam.position.z,p.x,p.z))){const e=(WFX[MON]||{})[id()];hitD=d;if(e)eff={codes:e[0].split(' '),fx:e[1],msg:e[2],d}}}}catch(e){}}
+  {let pv=null;try{pv=MP.pvp(gd,w.rail?260:w.quiet?80:id()==='shotgun'?w.rng:160,w.cone||0)}catch(e){}
+   if(pv&&(hitD<0||pv.t<hitD)){MP.pk(pv.peer);try{PFX.burst(pv.x,pv.y,pv.z,'blood',new T.Vector3(gd.x,0,gd.z).normalize())}catch(e){}if(w.rail)beam(gd,pv.t);toast('🩸 You shot '+pv.name+'.');if(!MP.rep())shotAtHear(w.quiet);return}}
   if(w.rail)beam(gd,hitD);
   if(MP.rep()){if(hitD>=0){const wk=!!eff&&eff.codes.some(c=>c[0]==='a');MP.shotHit(id(),hitD,wk);if(MP.net&&MP.net()){try{HUNT.hit(id(),hitD,wk)}catch(e){}}toast('🎯 Hit! The '+(MON==='w'?'Wendigo':'creature')+' turns on you.')}return}
   if(hitD>=0){try{HUNT.hit(id(),hitD,!!eff&&eff.codes.some(c=>c[0]==='a'))}catch(e){}}
@@ -8034,7 +8036,7 @@ const MP=(function(){
  function specStep(k){const L=specList();if(!L.length)return;const i=L.indexOf(SPEC.id);SPEC.id=L[((i<0?0:i+k)%L.length+L.length)%L.length]}
  addEventListener('keydown',e=>{if(!SPEC.on)return;if(e.code==='ArrowRight'||e.code==='KeyD')specStep(1);else if(e.code==='ArrowLeft'||e.code==='KeyA')specStep(-1)});
  addEventListener('mousedown',e=>{if(SPEC.on&&e.button===0&&!(e.target&&e.target.closest&&e.target.closest('#mpHud,#mpPanel')))specStep(1)});
- function specCam(){const L=specList();for(const k in AV){AV[k].cl.visible=true}
+ function specCam(){const L=specList();for(const k in AV){AV[k].cl.visible=!AV[k].dz}
   if(!L.length){specEl.textContent='Everyone is out. Waiting for the night to end — leave the server to play again.';return}
   if(!L.includes(SPEC.id))SPEC.id=L[0];const a=AV[SPEC.id];a.cl.visible=false;a.tag.visible=false;
   cam.rotation.set(a.w,a.yw,0,'YXZ');cam.position.set(a.x,a.y+1.62,a.z);cp.copy(cam.position);if(Math.abs(cam.fov-72)>.05){cam.fov=72;cam.updateProjectionMatrix()}
@@ -8101,7 +8103,7 @@ const MP=(function(){
  function lights(){if(LPOOL)return LPOOL;LPOOL=[];for(let i=0;i<2;i++){const l=new T.SpotLight(0xfff0d0,0,34,.42,.55,1.4);l.userData.used=false;S.add(l);S.add(l.target);LPOOL.push(l)}return LPOOL}
  function avTick(dt,t){const P=peersS(),seen=new Set();let near=[];
   for(const p of P){if(p.sameTab||p.kind!=='viewer')continue;const s=p.presence;if(!s||!Array.isArray(s.p)||s.p.length<3||!s.p.every(isFinite)||s.sp)continue;seen.add(p.peer);const a=AV[p.peer]||mkAv(p.peer);if(a.sk!==s.sk){a.sk=s.sk;try{SKIN.paintAv(a,String(s.sk||'ranger'),AVM)}catch(e){}}
-   a.sit=Number.isInteger(s.seat)&&s.seat>=0&&isFinite(s.sy);a.tx=+s.p[0];a.ty=+s.p[1];a.tz=+s.p[2];a.tyw=a.sit?(+s.sy)-Math.PI:(+s.y||0);a.tw=+s.w||0;a.fl=s.f?1:0;a.dead=s.d?1:0;if(!a.init){a.init=true;a.x=a.tx;a.y=a.ty;a.z=a.tz;a.yw=a.tyw}
+   a.sit=Number.isInteger(s.seat)&&s.seat>=0&&isFinite(s.sy);a.tx=+s.p[0];a.ty=+s.p[1];a.tz=+s.p[2];a.tyw=a.sit?(+s.sy)-Math.PI:(+s.y||0);a.tw=+s.w||0;a.fl=s.f?1:0;a.dead=s.d?1:0;{const nd=s.dz?1:0;if(nd&&!a.dz&&a.init)corpse(a.x,a.y,a.z,a.yw,s.sk,Array.isArray(s.dd)&&s.dd.length===2?[+s.dd[0],+s.dd[1]]:null,true);a.dz=nd}if(!a.init){a.init=true;a.x=a.tx;a.y=a.ty;a.z=a.tz;a.yw=a.tyw}
    const nm=String(s.nm||'').slice(0,20)||(p.by&&names[p.by])||'Player';a.name=nm;
    // gunshots: heard by everyone; the player running the creature applies them to it
    const sh=s.sh;if(sh&&isFinite(sh.n)){if(a.shN!=null&&sh.n>a.shN){remoteShot(a,sh,p.peer)}a.shN=sh.n}
@@ -8120,7 +8122,7 @@ const MP=(function(){
    a.arms.forEach(A=>{const ps=a.ph+(A.s>0?Math.PI:0);A.sh.rotation.x=c.arm*Math.sin(ps)-(A.s>0&&a.fl?.9:0);A.el.rotation.x=-c.elb*(.55-.45*Math.sin(ps))});
    let lo=1e9;a.legs.forEach(L=>{const h=L.hip.rotation.x,kk=L.knee.rotation.x;lo=Math.min(lo,.85-.35*Math.cos(h)-.5*Math.cos(h+kk))});a.root.position.y=-lo;a.root.rotation.x=c.lean;
    if(a.sit){a.legs.forEach(L=>{L.hip.rotation.x=-1.45;L.knee.rotation.x=1.5;L.ank.rotation.x=0});a.arms.forEach(A=>{A.sh.rotation.x=-.75;A.el.rotation.x=-.6});a.root.position.y=0;a.root.rotation.x=0}
-   a.cl.position.set(a.x+(a.sit?0:Math.sin(a.yw)*.17),a.y,a.z+(a.sit?0:Math.cos(a.yw)*.17));a.cl.rotation.set(a.dead?0:0,a.yw+Math.PI,a.dead?Math.PI/2:0);if(a.dead)a.cl.position.y+=.15;
+   a.cl.position.set(a.x+(a.sit?0:Math.sin(a.yw)*.17),a.y,a.z+(a.sit?0:Math.cos(a.yw)*.17));a.cl.rotation.set(0,a.yw+Math.PI,0);a.cl.visible=!a.dz;
    const d=Math.hypot(a.x-pl.x,a.z-pl.z),talk=t<a.talkT,key=a.name+(talk?'*':'');if(key!==a.tagK){a.tagK=key;if(a.tag.material.map)a.tag.material.map.dispose();a.tag.material.map=tagTex(a.name,talk);a.tag.material.needsUpdate=true}
    a.tag.position.set(a.x,a.y+(a.dead?.6:2.15),a.z);a.tag.material.opacity=Math.max(0,Math.min(1,(45-d)/15));a.tag.visible=d<45;
    a.beam.visible=!!a.fl&&!a.dead;if(a.beam.visible){a.beam.position.set(a.x,a.y+1.45,a.z);a.beam.rotation.set(0,0,0);a.beam.rotation.order='YXZ';a.beam.rotation.y=a.yw;a.beam.rotation.x=a.w}
@@ -8136,16 +8138,45 @@ const MP=(function(){
  const VV=new T.Vector3();
  // ---------------- gunshots
  let shN=0,shO=null,shD=null;
- function shot(gd){if(!inSrv)return;shN++;const c=cam.position,r=v=>Math.round(v*100)/100;shO=[r(c.x),r(c.y),r(c.z)];shD=[r(gd.x),r(gd.y),r(gd.z)];shH=null}
+ function shot(gd){if(!inSrv)return;shN++;const c=cam.position,r=v=>Math.round(v*100)/100;shO=[r(c.x),r(c.y),r(c.z)];shD=[r(gd.x),r(gd.y),r(gd.z)];shH=null;shK=null}
+ let shK=null;function pk(peer){if(inSrv)shK=String(peer)}
+ function pvp(gd,rng,cone){if(!inSrv)return null;const O=cam.position;let best=null;for(const k in AV){const a=AV[k];if(a.dz||a.dead||!a.init)continue;const cx=a.x-O.x,cz=a.z-O.z,dist=Math.hypot(cx,a.y+1-O.y,cz);if(dist>rng)continue;let t=-1;
+   if(cone>0){const ang=Math.acos(Math.max(-1,Math.min(1,(cx*gd.x+(a.y+1-O.y)*gd.y+cz*gd.z)/dist)));if(ang<cone)t=dist}
+   if(t<0){const h2=gd.x*gd.x+gd.z*gd.z;if(h2<1e-4)continue;const tt=(cx*gd.x+cz*gd.z)/h2;if(tt<=0)continue;const px=O.x+gd.x*tt,py=O.y+gd.y*tt,pz=O.z+gd.z*tt;if(Math.hypot(px-a.x,pz-a.z)<.4&&py>a.y-.1&&py<a.y+1.85)t=Math.hypot(px-O.x,py-O.y,pz-O.z)}
+   if(t<0||t>rng)continue;try{if(occluded(O.x,O.z,a.x,a.z))continue}catch(e){}if(!best||t<best.t)best={t,peer:k,name:a.name||'Player',x:a.x,y:a.y+1.2,z:a.z}}return best}
+ // ---- bodies: a limp copy of the player falls where they died and stays there for the rest of the night
+ const CORPSE=[],UPV=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion(),AXV=new T.Vector3();let cNight=null,myD=null,myDD=null;
+ function corpse(x,y,z,yw,sk,dir,anim){if(MAN&&MAN.on)return null;const id='_c'+Math.random().toString(36).slice(2);const a=mkAv(id);delete AV[id];S.remove(a.tag);S.remove(a.beam);a.tag.material.dispose();a.beam.geometry.dispose();a.beam.material.dispose();
+  try{SKIN.paintAv(a,String(sk||'ranger'),AVM)}catch(e){}let fx=Math.sin(yw),fz=Math.cos(yw);if(dir&&isFinite(dir[0])&&isFinite(dir[1])&&Math.hypot(dir[0],dir[1])>.01){const l=Math.hypot(dir[0],dir[1]);fx=dir[0]/l;fz=dir[1]/l}
+  {const j=(Math.random()-.5)*.5,c0=Math.cos(j),s0=Math.sin(j);[fx,fz]=[fx*c0-fz*s0,fx*s0+fz*c0]}
+  const c={a,x,z,yw:yw+PI+(Math.random()-.5)*.8,fx,fz,t:anim?0:9,push:dir?1.2:.35,done:false,
+   J:{h:a.legs.map(()=>[-.25+Math.random()*.9,.1+Math.random()*1.3]),r:a.arms.map(A=>[(Math.random()-.5)*2.8,A.s*(.2+Math.random()*1.2),-Math.random()*1.5])}};
+  CORPSE.push(c);while(CORPSE.length>12)dropC(CORPSE.shift());poseCorpse(c,0);return c}
+ function dropC(c){S.remove(c.a.cl);if(c.a.mats)for(const k in c.a.mats)c.a.mats[k].dispose()}
+ function poseCorpse(c,dt){if(c.done)return;c.t+=dt;const t=c.t,sl=c.push*(1-Math.exp(-t*4)),x=c.x+c.fx*sl,z=c.z+c.fz*sl,g0=gy(x,z),g1=gy(x+c.fx*1.6,z+c.fz*1.6),end=PI/2-Math.atan((g1-g0)/1.6);
+  // it topples like a felled tree, hits the ground, bounces once and lies still
+  let th;if(t<.55){const u=t/.55;th=end*u*u}else{const u=t-.55;th=end-.2*Math.exp(-u*6)*Math.abs(Math.sin(u*13))}
+  AXV.set(c.fz,0,-c.fx);QA.setFromAxisAngle(AXV,th);QB.setFromAxisAngle(UPV,c.yw);c.a.cl.quaternion.copy(QA).multiply(QB);c.a.cl.position.set(x,g0+.13*Math.sin(th),z);
+  // limbs flail on the way down, then go limp
+  const k=Math.exp(-t*3),w=Math.cos(t*11);c.a.root.position.y=0;c.a.root.rotation.x=0;
+  c.a.legs.forEach((L,i)=>{const[h,kn]=c.J.h[i];L.hip.rotation.x=h*(1-k)+.7*k*w*(i?1:-1);L.knee.rotation.x=kn*(1-k)+.3*k;L.ank.rotation.x=.45});
+  c.a.arms.forEach((A,i)=>{const[ax,az,el]=c.J.r[i];A.sh.rotation.x=ax*(1-k)-1.4*k*w;A.sh.rotation.z=az*(1-.6*k);A.el.rotation.x=el*(1-k)});
+  if(t>3.5)c.done=true}
+ function corpseTick(dt){let nk=null;try{nk=EVT.night()+':'+MAP}catch(e){}if(nk!==cNight){cNight=nk;while(CORPSE.length)dropC(CORPSE.pop());myD=null}
+  const vis=!(MAN&&MAN.on);for(const c of CORPSE){c.a.cl.visible=vis;if(vis)poseCorpse(c,dt)}
+  // your own body stays where you fell too
+  if(started&&pl.dead&&!myD&&!SPEC.on)myD={x:pl.x,y:pl.y,z:pl.z,yw:wyaw,dd:myDD,n:cNight};
+  if(myD&&!pl.dead){if(myD.n===cNight&&!(MAN&&MAN.on))corpse(myD.x,myD.y,myD.z,myD.yw,SKIN.cur(),myD.dd,false);myD=null;myDD=null}}
+ function shotBy(a,sh){if(pl.dead||!started||ended||SPEC.on)return;const l=Math.hypot(+sh.d[0],+sh.d[2])||1;myDD=[+sh.d[0]/l,+sh.d[2]/l];killPlayer(true);$('dtx').textContent=G.lives>0?'SHOT BY '+String(a.name||'ANOTHER PLAYER').toUpperCase():'GAME OVER';toast('🩸 '+(a.name||'Another player')+' shot you.')}
  let shH=null;function shotHit(w,d,k){if(!inSrv)return;shH={w:String(w).slice(0,12),d:Math.round(d*10)/10,k:k?1:0}}
  // the creature turns on whoever shoots it: the player running it hands it to the shooter, whose machine then runs it hunting them
  function aggroMe(){if(pl.dead)return;const p=MONS.pos();if(!p)return;const d=Math.hypot(p.x-pl.x,p.z-pl.z);try{for(const M of[SH,CRY,GOB,XM,ANG,SKW,CR2])M.hear(d+60)}catch(e){}try{CRY.aggro()}catch(e){}if(MON==='bf'&&bf.mode!=='attack'){bf.fear=0;bf.grace=0;bf.mode='charge'}}
  function fires(){const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(Array.isArray(a.fz))for(const z of a.fz)o.push(z)}return o}
- function remoteShot(a,sh,peer){const d=Math.hypot(a.x-pl.x,a.z-pl.z);if(AC&&d<400){const t=AC.currentTime,v=Math.min(.9,22/(d+12));const sr=AC.createBufferSource();sr.buffer=NB;sr.playbackRate.value=.6;const bq=AC.createBiquadFilter(),g=AC.createGain();bq.type='lowpass';bq.frequency.value=Math.max(300,1400-d*4);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);sr.connect(bq);bq.connect(g);if(d<VR&&panFor(a))g.connect(a.pan);else g.connect(AC.destination);sr.start(t,0,.7)}
+ function remoteShot(a,sh,peer){if(sh.k&&sh.k===meP&&Array.isArray(sh.d)&&sh.d.every(isFinite))shotBy(a,sh);const d=Math.hypot(a.x-pl.x,a.z-pl.z);if(AC&&d<400){const t=AC.currentTime,v=Math.min(.9,22/(d+12));const sr=AC.createBufferSource();sr.buffer=NB;sr.playbackRate.value=.6;const bq=AC.createBiquadFilter(),g=AC.createGain();bq.type='lowpass';bq.frequency.value=Math.max(300,1400-d*4);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);sr.connect(bq);bq.connect(g);if(d<VR&&panFor(a))g.connect(a.pan);else g.connect(AC.destination);sr.start(t,0,.7)}
   WILD.hear(150);if(!OWN.me||!Array.isArray(sh.o)||!Array.isArray(sh.d)||![...sh.o,...sh.d].every(isFinite))return;
   const P0=cam.position.clone(),Q0=cam.quaternion.clone(),g=new T.Vector3(+sh.d[0],+sh.d[1],+sh.d[2]).normalize();cam.position.set(+sh.o[0],+sh.o[1],+sh.o[2]);window.MPQ=1;try{shotAt(g)}catch(e){}finally{window.MPQ=0;cam.position.copy(P0);cam.quaternion.copy(Q0)}
   let hit=false,h=sh.h;if(h&&typeof h==='object'&&isFinite(h.d)){hit=true;if(!(MP.net&&MP.net())){window.MPQ=1;try{HUNT.hit(String(h.w),+h.d,!!h.k)}catch(e){}window.MPQ=0}}
-  else{const p=MONS.pos();if(p&&!p.hid){const o=new T.Vector3(p.x-sh.o[0],(p.y||gy(p.x,p.z)+1)-sh.o[1],p.z-sh.o[2]),d=o.length();hit=d<260&&o.angleTo(g)<Math.atan(1.8/Math.max(d,1))+.03}}
+  else if(!sh.k){const p=MONS.pos();if(p&&!p.hid){const o=new T.Vector3(p.x-sh.o[0],(p.y||gy(p.x,p.z)+1)-sh.o[1],p.z-sh.o[2]),d=o.length();hit=d<260&&o.angleTo(g)<Math.atan(1.8/Math.max(d,1))+.03}}
   const n=performance.now();if(hit&&peer&&peer!==meP&&!busyAny()&&n-(OWN.agAt||0)>3000){OWN.agAt=n;OWN.to=peer;OWN.ag=1;OWN.lock=Math.max(OWN.lock||0,n+2500)}}
  // ---------------- proximity voice: 6 kHz, 4-bit ADPCM, carried in presence so every player can talk
  const IX=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8],ST=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
@@ -8170,7 +8201,7 @@ const MP=(function(){
  addEventListener('keyup',e=>{if(e.code!=='KeyT')return;talking=false;talkEl.style.display='none';if(dictOn){dictOn=false;try{dict.stop()}catch(e){}}});
  // ---------------- per frame
  let lt=performance.now(),swT=0,lastJs='',lastFull=0;
- function frame(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;const t=n*.001;if(!inSrv)return;
+ function frame(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;const t=n*.001;try{corpseTick(dt)}catch(e){}if(!inSrv)return;
   if(!host&&started){const h=hostPeer(),tr=h&&h.presence.M&&h.presence.M.tr;if(Array.isArray(tr)&&tr.length===2&&tr.every(isFinite)&&TERR)TERR.adopt(+tr[0],+tr[1])}
   if(!host&&started&&n>swT){const h=hostPeer(),k=h&&h.presence.M&&h.presence.M.k;if(typeof k==='string'&&/^[a-z]{1,2}$/.test(k)&&k!==MON){swT=n+5000;MONPICK=k;SH.reset()}}
   {const P=srv.peers(),occ=new Set(),tk={};let bt=null,bp=null,mx=0;for(const p of P){if(p.sameTab||p.kind!=='viewer')continue;const q=p.presence;if(!q)continue;
@@ -8179,7 +8210,7 @@ const MP=(function(){
    PKL.setNet(occ,bt,mx,tk,meP)}
   if(MAN.on){let k=0,i=0;for(const p of srv.peers()){if(p.sameTab)continue;const q=p.presence&&p.presence.mn;if(q&&isFinite(q.k)){k|=q.k;if(q.i)i=1}}MAN.netState(k,i)}
   ownership();if(!OWN.me&&started)applyReplica(dt);handoff(dt);avTick(dt,t);try{FIRE.remote(fires())}catch(e){}
-  if(n-lastSend>1000/HZ){lastSend=n;const r=v=>Math.round(v*100)/100,P={nm:myNick||null,p:[r(pl.x),r(pl.y),r(pl.z)],y:r(wyaw),w:r(wp),f:flOn&&slot===1?1:0,d:pl.dead||ended?1:0,sp:SPEC.on?1:0,sh:{n:shN,o:shO,d:shD,h:shH},fz:(()=>{try{const r1=v=>Math.round(v*10)/10;return FIRE.mine().slice(0,6).map(z=>z.map(r1))}catch(e){return null}})(),sk:SKIN.cur()};
+  if(n-lastSend>1000/HZ){lastSend=n;const r=v=>Math.round(v*100)/100,P={nm:myNick||null,p:[r(pl.x),r(pl.y),r(pl.z)],y:r(wyaw),w:r(wp),f:flOn&&slot===1?1:0,d:pl.dead||ended?1:0,sp:SPEC.on?1:0,sh:{n:shN,o:shO,d:shD,h:shH,k:shK},dz:pl.dead?1:0,dd:pl.dead&&myDD?myDD.map(v=>Math.round(v*100)/100):null,fz:(()=>{try{const r1=v=>Math.round(v*10)/10;return FIRE.mine().slice(0,6).map(z=>z.map(r1))}catch(e){return null}})(),sk:SKIN.cur()};
    P.vc=talking?voicePacket():null;if(!talking)acc.length=0;
    if(txT){P.tx={q:txQ,t:txT}}
    {const q=PKL.net();P.seat=q.seat;P.sy=q.sy;P.tr=q.tr}
@@ -8191,7 +8222,7 @@ const MP=(function(){
   try{usr=await claude.use('user');if(usr){const id=await usr.id();const ps=await usr.profiles([id]);names.me=(ps&&ps[id]&&ps[id].name)||''}}catch(e){}
   try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>{if(!text)return;txQ++;txT=String(text).slice(0,200)})}}catch(e){dict=null}
   room.onPeers(ch=>{if(usr){const ids=ch.joined.map(p=>p.by).filter(b=>b&&!names[b]);if(ids.length)usr.profiles(ids).then(ps=>{for(const i of ids)names[i]=(ps&&ps[i]&&ps[i].name)||''}).catch(()=>{})}if(panel.style.display==='flex'&&!inSrv)render()},()=>{});lobbyPresence();if(panel.style.display==='flex')render()})();
- return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,spectating:()=>SPEC.on&&inSrv,open,frame,shot,shotHit,fires,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,net:()=>webSrv(),myKey:()=>{let k=null;try{k=ACC.key()}catch(e){}return k||('guest:'+meP)},nextNight:()=>{const s2=webSrv();if(s2)s2.send('next',{})},_t:()=>({create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
+ return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,spectating:()=>SPEC.on&&inSrv,open,frame,shot,shotHit,fires,pvp,pk,corpses:()=>CORPSE,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,net:()=>webSrv(),myKey:()=>{let k=null;try{k=ACC.key()}catch(e){}return k||('guest:'+meP)},nextNight:()=>{const s2=webSrv();if(s2)s2.send('next',{})},_t:()=>({create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
 
 
 // ---- CREATURE LAIRS: each creature has a home out in the wider woods, marked on your map once you find it.
