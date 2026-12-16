@@ -8396,7 +8396,7 @@ const LAIRS=(()=>{
 // It is placed there, wanders there, and only leaves it to chase someone who came in (or who shot at it).
 // Tracks, hair and clawed bark give the place away.
 TERR=(()=>{
- const R=150,O={on:false,x:0,z:0,R,key:null,alert:0,eng:false,ax:0,az:0,atx:0,atz:0,in:false};
+ const R=110,O={on:false,x:0,z:0,R,key:null,alert:0,eng:false,ax:0,az:0,atx:0,atz:0,in:false};
  const G=new T.Group();G.visible=false;S.add(G);let SP=[],found={},lt=performance.now(),chk=0;
  const near=(x,z)=>Math.hypot(x-O.x,z-O.z);
  const okC=(x,z)=>inW(x,z,R*.6)&&!inLake(x,z,6)&&Math.hypot(x-MTN[0],z-MTN[1])>R*.7+60&&Math.hypot(x-PK[0],z-PK[1])>520&&Math.hypot(x-CB[0],z-CB[1])>420&&Math.hypot(x-TWP[0],z-TWP[1])>R*.8;
