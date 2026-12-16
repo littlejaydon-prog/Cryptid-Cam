@@ -91,6 +91,8 @@ body.viewing #hb,body.viewing #obj,body.viewing #clock,body.viewing #ui,body.vie
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},9000)</script></head><body>
 <div id="boot"><div>BIGFOOT<small>NIGHT WATCH</small></div><div class="bar"><i></i></div></div>
 <div id="vg"></div><div id="clock" style="position:fixed;left:14px;top:12px;color:#fff;font:600 16px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2">6:00 PM</div><div id="fear" style="position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.75) 100%);opacity:0"></div><div id="dead" style="position:fixed;inset:0;display:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle,rgba(70,0,0,.6),rgba(0,0,0,.93));color:#e8d8d0;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Georgia,serif;cursor:pointer;z-index:5"><div style="font-size:min(9vw,64px);letter-spacing:.1em"><span id="dtx">YOU WERE TAKEN</span></div><div id="dsb" style="margin-top:18px;font-size:16px;opacity:.75;font-family:system-ui,sans-serif">Click anywhere to try again</div></div><div style="position:fixed;left:50%;top:50%;width:3px;height:3px;margin:-1px;border-radius:50%;background:rgba(255,255,255,.65);pointer-events:none"></div><div style="position:fixed;left:50%;bottom:92px;width:140px;height:5px;transform:translateX(-50%);background:rgba(0,0,0,.35);border-radius:3px;overflow:hidden;pointer-events:none"><div id="sb" style="height:100%;width:100%;background:#d8e6c8"></div></div><div id="mb" style="position:fixed;right:14px;bottom:70px;display:none;gap:10px;flex-direction:column"><button id="jb" style="width:64px;height:64px;border-radius:50%">Jump</button><button id="rb" style="width:64px;height:64px;border-radius:50%">Run</button></div><div id="ui"><span id="h">Click to look · WASD walk · Shift run · Space jump · C crouch · Hold right-click: camera · G photos · F fly mode · Esc frees the mouse · Touch: left thumb moves, right thumb looks</span><span><button id="x">Fly: off</button> <button id="b" style="display:none">Auto-rotate: on</button></span></div>
+<script src="config.js"></script>
+<script src="net.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let MASTER=null,VOL=.8,SENS=1;
@@ -1578,7 +1580,11 @@ const WEAP=(()=>{
     if(hit){const u=m.instanceMatrix.updateRange;u.offset=0;u.count=-1;m.instanceMatrix.needsUpdate=true}if(P.M.length)parts.push(P)}}}
   return parts.length?lift(parts,t.x,gy(t.x,t.z)-.3,t.z):null}
  function cutArctic(i){const im=ARC.treeMesh(),L=ARC.trees(),q=L[i];if(!im||!q||q.cut)return null;const M=new T.Matrix4();im.getMatrixAt(i,M);ARC.cutTree(i);return lift([{g:im.geometry,m:im.material,M:[M.toArray()],C:null,cast:true}],q[0],q[1],q[2])}
- function chop(t,away){const G=t.ar!=null?cutArctic(t.ar):cutWoods(t);fell(G,t.x,t.z,t.H,away)}
+ function chop(t,away,remote){const G=t.ar!=null?cutArctic(t.ar):cutWoods(t);fell(G,t.x,t.z,t.H,away);if(!remote&&t.ar==null){try{const ns=MP.net&&MP.net();if(ns)ns.send('cut',{x:t.x,z:t.z,ax:away.x,az:away.z})}catch(e){}}}
+ // a tree someone else knocked down (or that was already down when you joined)
+ function netCut(c,anim){const x=c[0],z=c[1];if(ARCON)return;let t=null;for(const q of treesNear(x-1,z-1,x+1,z+1,0))if(Math.abs(q.x-x)<.05&&Math.abs(q.z-z)<.05){t=q;break}
+  if(!t){if(!tCut(x,z))TCUT.push([x,z]);return}
+  if(anim){chop(t,new T.Vector3(c[2]||1,0,c[3]||0).normalize(),true)}else{cutWoods(t)}}
  function beamTrees(A,B){const dx=B.x-A.x,dz=B.z-A.z,L2=dx*dx+dz*dz;if(L2<1)return;const away=new T.Vector3(dx,0,dz).normalize();let n=0;
   for(const t of treesNear(A.x,A.z,B.x,B.z,2)){const u=Math.max(0,Math.min(1,((t.x-A.x)*dx+(t.z-A.z)*dz)/L2));if(u<=0)continue;const px=A.x+dx*u-t.x,pz=A.z+dz*u-t.z;if(px*px+pz*pz>1.4*1.4)continue;
    const y=A.y+(B.y-A.y)*u,g=gy(t.x,t.z);if(y<g-.5||y>g+t.H)continue;chop(t,away);if(++n>=12)break}}
@@ -1594,7 +1600,7 @@ const WEAP=(()=>{
   LZE.position.copy(lzB);LZE.visible=true;BFL.position.copy(lzA);BFL2.position.copy(lzB).addScaledVector(dir,-1);beamT=1;
   try{PFX.burst(lzB.x,lzB.y,lzB.z,'static',dir.clone().negate());PFX.burst(lzB.x,lzB.y,lzB.z,'sparks',dir.clone().negate())}catch(e){}
   try{beamTrees(lzA,lzB)}catch(e){}
-  if(len<259){const ep=lzB.clone().addScaledVector(dir,-.4);explode(ep,dir);try{blastTrees(ep,6.5,dir)}catch(e){}if(!ARCON&&!(MAN&&MAN.on)&&ep.y-gy(ep.x,ep.z)<3){try{blastCrater(ep.x,ep.z,3.6)}catch(e){}}}}
+  if(len<259){const ep=lzB.clone().addScaledVector(dir,-.4);explode(ep,dir);try{blastTrees(ep,6.5,dir)}catch(e){}if(!ARCON&&!(MAN&&MAN.on)&&ep.y-gy(ep.x,ep.z)<3){try{blastCrater(ep.x,ep.z,3.6);const ns=MP.net&&MP.net();if(ns)ns.send('crater',{x:ep.x,z:ep.z,r:3.6})}catch(e){}}}}
  function show(){const w=id();for(const c of base)c.visible=w==='rifle';for(const k in V)if(V[k]&&V[k].isGroup&&L[k])V[k].visible=k===w;if(V.bolt)V.bolt.visible=gun.mag>0}
  // ---- firing
  const fwd=new T.Vector3(),to=new T.Vector3();
@@ -1644,12 +1650,13 @@ const WEAP=(()=>{
  addEventListener('keydown',e=>{if(e.code!=='KeyY'||e.repeat||!started||pl.dead||slot!==3)return;const o=own();if(o.w.length<2){toast('You only have the '+cur().n+'. The shop sells more weapons.');return}
   const i=o.w.indexOf(o.wc);equip(o.w[(i+1)%o.w.length]);toast('🔫 '+cur().n+' — '+gun.mag+' + '+gun.res+' rounds')});
  setTimeout(()=>{try{MAGSZ=mag();show()}catch(e){}},0);
- return{L,cur,id,mag,fire,reload,equip,show,tick,_bt:beamTrees,_xt:blastTrees,_fell:()=>FELL.map(f=>f.G?f.G.children.length:0)}})();
+ return{L,cur,id,mag,fire,reload,equip,show,tick,netCut,_bt:beamTrees,_xt:blastTrees,_fell:()=>FELL.map(f=>f.G?f.G.children.length:0)}})();
 
 
 // ================= THE HUNT: an optional fight to the death with tonight's creature =================
 // The first bullet that lands starts it. The creature gets a health bar and stops toying with you: it comes for you,
 // and while the fight is on its attacks wound you instead of killing you outright (the last one still kills).
+var NETN=null;// the night the multiplayer server rolled (website only)
 var HUNT=(function(){
  const HP={bf:240,sh:380,w:320,m:200,g:180,d:220,c:150,a:700,s:280,gm:240,lz:210,nd:260,cw:220,wc:230,jd:250,tb:320,ye:340,k5:240,am:270,mh:180};
  const NM={bf:'Bigfoot',sh:'Siren Head',w:'Wendigo',m:'Mothman',g:'Hopkinsville Goblins',d:'Dogman',c:'Chupacabra',a:'Angel',s:'Skinwalker',gm:'Goatman',lz:'Lizard Man',nd:'Not-Deer',cw:'Crawler',wc:'Wampus Cat',jd:'Jersey Devil',tb:'Thunderbird',ye:'Yeti',k5:'SCP-1529',am:'Amarok',mh:'Mahaha'};
@@ -1669,8 +1676,9 @@ var HUNT=(function(){
  // ---- you shot it
  function hit(wid,d,weak,mul){if(!able()||pl.dead)return;if(key!==MON)reset();if(dead)return;
   let dm=(DMG[wid]||10)*(.85+Math.random()*.3);if(wid==='shotgun')dm*=Math.max(.25,1.35-d/30);if(weak)dm*=.3;if(mul!=null)dm*=mul;
+  const ns=MP.net&&MP.net();if(ns){ns.send('hit',{k:MON,w:wid,dmg:Math.round(dm*10)/10,splash:mul!=null?1:0});dm=0}
   if(!on){on=true;aggT=0;try{if(SHOP.isOpen())SHOP.close()}catch(e){}toast('⚔ You drew blood. The '+name()+' knows exactly where you are now.');try{VOX.play('scream')}catch(e){}try{TREM=Math.max(TREM,.35)}catch(e){}provoke(true)}
-  hp=Math.max(0,hp-dm);showT=12;if(hp<=0)die()}
+  hp=Math.max(0,hp-dm);showT=12;if(hp<=0&&!ns)die()}
  // ---- it reached you: during the fight a hit wounds you (true = the kill is cancelled)
  function strike(){if(!able())return false;if(dead)return true;if(!on||pl.dead)return false;const n=performance.now();if(n<imm)return true;
   const p=MONS.pos();const dm=BIG[key]?42:34;php-=dm;hurtT=n;if(php<=0){php=0;return false}imm=n+1600;
@@ -1687,11 +1695,11 @@ var HUNT=(function(){
  // ---- dead: it drops where it stood. A copy stays there as the body; the creature itself is put far away and hidden
  function roots(p){if(MON==='g')try{return GOB.roots()}catch(e){}const out=[];for(const o of S.children){if(!o.visible||o.isLight||o.isCamera||o.isPoints||o.isSprite||o.isInstancedMesh||o.isMesh&&!o.children.length)continue;
    if(Math.hypot(o.position.x-p.x,o.position.z-p.z)>5||Math.hypot(o.position.x-pl.x,o.position.z-pl.z)<1.4)continue;let n=0;o.traverse(c=>{if(c.isMesh)n++});if(n>=4)out.push(o)}return out}
- function die(){dead=true;on=false;fall=0;const p=MONS.pos()||{x:pl.x,z:pl.z,y:pl.y+1};const dir=new T.Vector3(p.x-pl.x,0,p.z-pl.z).normalize();fallAx.set(dir.z,0,-dir.x);
+ function die(share){dead=true;on=false;fall=0;const p=MONS.pos()||{x:pl.x,z:pl.z,y:pl.y+1};const dir=new T.Vector3(p.x-pl.x,0,p.z-pl.z).normalize();fallAx.set(dir.z,0,-dir.x);
   try{for(let i=0;i<3;i++)PFX.burst(p.x,gy(p.x,p.z)+1+i*.5,p.z,'blood',dir)}catch(e){}try{VOX.play('scream')}catch(e){}try{TREM=Math.max(TREM,1)}catch(e){}
   for(const o of roots(p)){const c=o.clone(true);c.userData.q0=o.quaternion.clone();c.userData.y0=o.position.y;S.add(c);corpse.push(c);o.visible=false;hid.push(o)}
-  const pay=Math.round(bounty*((EVT.E&&EVT.E().pay)||1));bounty=pay;try{SHOP.pay(pay)}catch(e){}G.kill=key;
-  box.querySelector('#hnS').textContent='DEAD';setTimeout(()=>toast('☠ You killed the '+name()+'! Bounty: +$'+pay),900);try{DIR.banner&&DIR.banner('☠ '+name().toUpperCase()+' KILLED','+$'+pay+' bounty')}catch(e){}away()}
+  const pay=share!=null?share:Math.round(bounty*((EVT.E&&EVT.E().pay)||1));bounty=pay;if(pay>0)try{SHOP.pay(pay)}catch(e){}G.kill=key;
+  box.querySelector('#hnS').textContent='DEAD';setTimeout(()=>toast(share!=null?(pay>0?'☠ The '+name()+' is dead! Your share of the bounty: +$'+pay:'☠ Someone killed the '+name()+'.'):'☠ You killed the '+name()+'! Bounty: +$'+pay),900);try{DIR.banner&&DIR.banner('☠ '+name().toUpperCase()+' KILLED','+$'+pay+' bounty')}catch(e){}away()}
  function away(){for(const r of[320,240,170,120]){for(let i=0;i<8;i++){const a=Math.random()*6.283,x=pl.x+Math.sin(a)*r,z=pl.z+Math.cos(a)*r;if(!inW(x,z,20))continue;try{if(MONS.put(x,z))return}catch(e){}}}}
  function tick(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;if(!able()){box.style.display='none';pb.style.display='none';return}
   let nn=-1;try{nn=EVT.night()}catch(e){}if(key!==MON)reset();if(nn!==night){if(night!==-1)reset();night=nn}
@@ -1707,7 +1715,9 @@ var HUNT=(function(){
  function line(){if(!able())return'';if(key!==MON)reset();
   if(dead)return`<div style="color:#8fe08a">☑ Kill the ${name()} <span style="opacity:.8">· +$${bounty}</span></div>`;
   return`<div>☐ Kill the ${name()} <span style="color:#ffc46a">+$${bounty}</span></div><div style="opacity:.7;font-size:.9em;margin-left:18px">${on?'health '+Math.ceil(hp)+' / '+max+' — it’s fighting back':'shoot it until it drops — it will fight back'}</div>`}
- return{hit,strike,tick,line,reset,on:()=>on&&!dead,dead:()=>dead,killed:()=>dead,name:()=>name(),hp:()=>hp,php:()=>php,_die:die,_roots:roots}})();
+ function netHp(h,m,k){if(k&&k!==MON)return;if(key!==MON)reset();if(dead||!isFinite(h)||!isFinite(m)||!m)return;if(h<hp)showT=12;max=m;hp=h}
+ function netDie(d,k){if(k&&k!==MON)return;if(key!==MON)reset();if(dead)return;hp=0;let share=0;try{share=+(d.pay||{})[MP.myKey()]||0}catch(e){}die(share)}
+ return{hit,strike,tick,line,reset,netHp,netDie,on:()=>on&&!dead,dead:()=>dead,killed:()=>dead,name:()=>name(),hp:()=>hp,php:()=>php,_die:die,_roots:roots}})();
 function reloadGun(){WEAP.reload()}
 function gunSfx(dp){if(!AC)return;const t=AC.currentTime;for(const[ty,fq,v,d]of[['lowpass',700,.9,.45],['bandpass',2600,.35,.12]]){const sr=AC.createBufferSource();sr.buffer=NB;sr.playbackRate.value=.6;const bq=AC.createBiquadFilter(),g=AC.createGain();bq.type=ty;bq.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);sr.connect(bq);bq.connect(g);g.connect(AC.destination);sr.start(t,0,d+.05)}}
 function fireGun(){WEAP.fire()} function shotAt(gd,q){if(MAN&&MAN.on){MAN.shot(gd);return}SH.shot(gd);SH.hear(q?25:130);CRY.shot(gd);CRY.hear(q?25:130);GOB.shot(gd);GOB.hear(q?25:130);XM.shot(gd);XM.hear(q?25:130);ANG.shot(gd);ANG.hear(q?25:130);SKW.shot(gd);SKW.hear(q?25:130);CR2.shot(gd);CR2.hear(q?25:130);
@@ -1849,7 +1859,7 @@ let oT=0;addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||!started||
  const ok=ARCON?ARC._Q().step>=1:G.ph;if(!ok){toast('📷 You can’t leave yet — photograph the creature first.');return}
  const n=performance.now();if(n-oT>3500){oT=n;toast('Press O again to end the night and get paid.');return}
  try{EVT.bank(true)}catch(e){}G.extract=true;endGame(true)});
-function restartGame(){G.extract=false;G.heli=false;G.kill=null;G.lives=3+SHOPCH;if(SHOP)SHOP.refill();if(typeof QST!=='undefined')QST.reset();G.calmTold=false;G.deaths=0;G.best=0;G.elapsed=0;G.won=false;G.sup=false;G.ph=false;G.truck=false;G.sleep=false;ended=false;gt=20;toldDusk=false;toldNight=false;
+function restartGame(){try{MP.nextNight&&MP.nextNight()}catch(e){}G.extract=false;G.heli=false;G.kill=null;G.lives=3+SHOPCH;if(SHOP)SHOP.refill();if(typeof QST!=='undefined')QST.reset();G.calmTold=false;G.deaths=0;G.best=0;G.elapsed=0;G.won=false;G.sup=false;G.ph=false;G.truck=false;G.sleep=false;ended=false;gt=20;toldDusk=false;toldNight=false;
 inv[1]=inv[2]=inv[3]=inv[4]=false;FIRE.reset();WILD.reset();slot=0;equipT=0;gun.mag=gun.res=0;gun.reload=0;flOn=false;gunAim=false;mapUp=false;camUp=false;photos.length=0;for(const p of pickups){p.taken=true}doorT=0;doorO=0;
 pl.dead=false;spawnCabin();CAMP.enter();pl.vx=pl.vz=pl.vy=0;pl.stam=1;pl.exh=false;pl.ground=true;trail.length=0;
 for(let i=0;i<30;i++){const a=Math.random()*6.283,x=pl.x+Math.cos(a)*75,z=pl.z+Math.sin(a)*75;if(!inLake(x,z,1.3)&&Math.hypot(x-CB[0],z-CB[1])>10){bf.x=x;bf.z=z;break}}
@@ -7038,7 +7048,7 @@ const EVT=(function(){
  const card=document.createElement('div');card.style.cssText='position:fixed;inset:0;z-index:8;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 1.2s;color:#e8e2d0;text-shadow:0 2px 18px #000;text-align:center';document.body.appendChild(card);
  const tint=document.createElement('div');tint.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,20,.10),rgba(120,0,0,.42));mix-blend-mode:multiply';document.body.appendChild(tint);
  function newNight(){night++;SV('bnwNights',night);stats.nights=(stats.nights||0)+1;SV('bnwStats',stats);fixed={};flash=0;thunder.length=0;fT=10;fa=45;bfl={off:0,t:8};
-  if(MAP==='mansion'){ev='clear';hik=false;mis=''}else{if(night<=1)ev='clear';else{let tot=ROLL.reduce((a,r)=>a+r[1],0),x=Math.random()*tot;ev='clear';for(const[k,w]of ROLL){x-=w;if(x<=0){ev=k;break}}}hik=false;{const last=LS('bnwLastMis','');const P=['holt','tower','record'].filter(m=>m!==last);mis=night<=1?'holt':P[Math.random()*P.length|0];SV('bnwLastMis',mis)}}
+  if(typeof NETN!=='undefined'&&NETN&&MAP!=='mansion'){ev=NETN.ev||'clear';hik=false;mis=NETN.mis||'holt'}else if(MAP==='mansion'){ev='clear';hik=false;mis=''}else{if(night<=1)ev='clear';else{let tot=ROLL.reduce((a,r)=>a+r[1],0),x=Math.random()*tot;ev='clear';for(const[k,w]of ROLL){x-=w;if(x<=0){ev=k;break}}}hik=false;{const last=LS('bnwLastMis','');const P=['holt','tower','record'].filter(m=>m!==last);mis=night<=1?'holt':P[Math.random()*P.length|0];SV('bnwLastMis',mis)}}
   EVTB=ev==='blood'?1:0;EVCD=ev==='car'?1:0;const E=EVS[ev];
   card.innerHTML=`<div style="font:600 13px system-ui;letter-spacing:.5em;opacity:.7">NIGHT ${night}</div><div style="font:700 44px Georgia,serif;margin:8px 0 6px">${MAP==='mansion'?'The Mansion':E.i+' '+E.n}</div><div style="font:italic 17px Georgia,serif;max-width:560px;opacity:.85">${MAP==='mansion'?'Find the keys. Get out.':E.d}</div>${mis==='hikers'?'<div style="margin-top:14px;font:600 15px system-ui;color:#ffb070">📻 Two hikers were reported missing in these woods.</div>':mis==='holt'?'<div style="margin-top:14px;font:600 15px system-ui;color:#ffb070">📼 Dr. Marsh’s partner went looking for its den a week ago. His camera is still sending a signal.</div>':mis==='tower'?'<div style="margin-top:14px;font:600 15px system-ui;color:#ffb070">📡 The radio tower went dead at midnight. Someone has to climb it.</div>':mis==='record'?'<div style="margin-top:14px;font:600 15px system-ui;color:#ffb070">🎙 Every night at 2 AM, something screams in these woods. Dr. Marsh wants it on tape.</div>':''}${MAP!=='mansion'?'<div style="margin-top:14px;font:13px system-ui;opacity:.65">Photos are only safe once you bring them back to the parking lot.</div>':''}`;
   card.style.opacity=1;setTimeout(()=>card.style.opacity=0,5200)}
@@ -7269,8 +7279,28 @@ const ACC=(function(){
  // the guest's own (device-only) progress is put aside while an account is signed in, and comes back on sign-out
  function stashGuest(){if(me)return;try{if(localStorage.getItem('bnwGuest')==null)localStorage.setItem('bnwGuest',JSON.stringify(snapshot()))}catch(e){}}
  function restoreGuest(){let g={};try{g=JSON.parse(localStorage.getItem('bnwGuest')||'{}')||{};localStorage.removeItem('bnwGuest')}catch(e){}load(g)}
+ // ---------------- on the website, accounts live on the game server (passwords are checked there, and it keeps the money honest)
+ const WEB=!!(window.BNW_NET&&window.BNW_NET.acc);let tok=null,brdT=0;
+ function webIn(r,stay,isNew){if(!me)stashGuest();me=r.u;uid=me.toLowerCase();tok=r.tok||tok;window.BNW_NET.tok=tok;SV('bnwTok',stay?tok:'');SV('bnwAccLast',stay?me:'');
+  load(r.d||{});try{localStorage.setItem('bnw_nick',me)}catch(e){}say('');toast(isNew?'🎉 Account “'+me+'” created. Your progress now saves to it, on any device.':'👤 Signed in as '+me+'.');refreshBoard();render()}
+ function webOut(why){me=null;uid=null;tok=null;window.BNW_NET.tok=null;SV('bnwTok','');SV('bnwAccLast','');restoreGuest();if(why)toast(why);render()}
+ async function refreshBoard(){if(!WEB)return;brdT=Date.now();try{profs=await window.BNW_NET.api('board',{by:board})||[];render()}catch(e){}}
+ if(WEB){
+  save=async function(){if(!me||!tok||saving)return;saving=true;dirty=false;lastSave=performance.now();
+   try{const r=await window.BNW_NET.api('save',{tok,d:snapshot()});if(r&&r.fixed){SV('bnwCash',r.cash);try{SHOP._cash(r.cash)}catch(e){}lastCash=r.cash;toast('⚠ The server didn’t accept that much money. Your cash is $'+r.cash+'.')}}
+   catch(e){dirty=true;if(/Signed out/.test(e.message))webOut('You were signed out. Sign in again to keep saving.')}saving=false};
+  pubProfile=async function(){};
+  create=async function(u,pw,pw2,stay){u=String(u||'').trim();
+   if(!okName(u))return say('Usernames are 3–16 letters, numbers or _.');if(String(pw).length<6)return say('Use a password of at least 6 characters.');if(pw!==pw2)return say('The passwords don’t match.');
+   say('Creating…');if(me)await save();try{const r=await window.BNW_NET.api('register',{u,pw,d:me?{}:snapshot()});if(me){me=null;restoreGuest()}webIn(r,stay,true)}catch(e){say(e.message)}render()};
+  signIn=async function(u,pw,stay){u=String(u||'').trim();if(!u||!pw)return say('Enter your username and password.');say('Checking…');
+   try{const r=await window.BNW_NET.api('login',{u,pw});if(me){await save();me=null;restoreGuest()}webIn(r,stay)}catch(e){say(e.message)}render()};
+  signOut=async function(){if(!me)return;await save();const u=me;window.BNW_NET.api('logout',{tok}).catch(()=>{});webOut('Signed out of '+u+'. Progress now stays on this device only.')};
+  remove=async function(u,pw){if(!pw)return say('Type your password to confirm.');try{await window.BNW_NET.api('remove',{tok,pw})}catch(e){return say(e.message)}const n=me;webOut('Account “'+n+'” deleted.');refreshBoard()};
+  setInterval(()=>{const p=$a('tsPane');if(p&&p.classList.contains('open')&&document.querySelector('.ts-sec.on[data-sec="acct"]')&&Date.now()-brdT>30000)refreshBoard()},5000)}
  // ---------------- connect
- (async()=>{try{db=await claude.use('db');const u=await claude.use('user');uid=u&&await u.id()}catch(e){db=null}
+ (async()=>{if(WEB){state='ok';render();const t=LS('bnwTok','');if(t){try{tok=t;window.BNW_NET.tok=t;const r=await window.BNW_NET.api('resume',{tok:t});webIn(r,true)}catch(e){tok=null;window.BNW_NET.tok=null;if(/Signed out/.test(e&&e.message||''))SV('bnwTok','')}}refreshBoard();render();return}
+  try{db=await claude.use('db');const u=await claude.use('user');uid=u&&await u.id()}catch(e){db=null}
   if(!db||!uid){state='off';render();return}
   try{const q=await db.collection('data/users/'+uid).get();for(const d of q.docs){const v=d.data();if(v&&v.u&&v.salt&&v.h&&d.id.startsWith('acc-'))accs[v.u]={u:v.u,salt:v.salt,h:v.h}}}catch(e){}
   try{const my=await db.doc('profiles/'+uid).get();if(my.exists){const a=my.data().a||{};for(const k in a){const x=Object.keys(accs).find(n=>n.toLowerCase()===k);if(x)accs[x].pub=a[k]}}}catch(e){}
@@ -7301,7 +7331,7 @@ const ACC=(function(){
  function render(){const btn=$a('acctBtn');if(btn)btn.innerHTML='<span class="ts-n">Account</span><span class="ts-sub">'+(me?esc(me):state==='off'?'Unavailable':'Not signed in')+'</span>';
   const box=$a('accBox');if(!box)return;let h='';
   if(state==='wait')h='<div class="acc-small">Connecting…</div>';
-  else if(state==='off')h='<div class="acc-card">Accounts aren’t available in this view. Open the game from its link while signed in to Claude.</div>';
+  else if(state==='off')h='<div class="acc-card">'+(window.claude?'Accounts aren’t available in this view. Open the game from its link while signed in to Claude.':'Accounts need the game server. Whoever runs this site needs to set its address in config.js.')+'</div>';
   else{
    if(me){const s=stats(),pct=s.next?Math.round((s.xp-s.cur)/(s.next-s.cur)*100):100;
     h+=`<div class="acc-card"><div class="acc-row" style="justify-content:space-between"><div><div style="font:700 20px var(--sans,system-ui);color:#eef0e4">${esc(me)}</div><div class="acc-small">Rank ${s.lvl} · ${esc(s.rank)} · ${s.xp} XP</div></div><button class="acc-b alt" id="accOut">Sign out</button></div>
@@ -7315,7 +7345,7 @@ const ACC=(function(){
      <div class="acc-row"><input class="acc-in" id="accNU" placeholder="Username (3–16 letters, numbers, _)" maxlength="16" autocomplete="off"></div>
      <div class="acc-row" style="margin-top:8px"><input class="acc-in" id="accNP" type="password" placeholder="Password (6+ characters)" autocomplete="new-password"><input class="acc-in" id="accNP2" type="password" placeholder="Confirm password" autocomplete="new-password"></div>
      <div class="acc-row" style="margin-top:8px;justify-content:flex-end"><button class="acc-b" id="accNew">Create account</button></div>
-     <div class="acc-small" style="margin-top:8px">${Object.keys(accs).length?'Accounts on your login: '+Object.keys(accs).map(esc).join(', ')+'. ':''}Not signed in: progress stays on this device only.</div></div>`;
+     <div class="acc-small" style="margin-top:8px">${!WEB&&Object.keys(accs).length?'Accounts on your login: '+Object.keys(accs).map(esc).join(', ')+'. ':''}Not signed in: progress stays on this device only.</div></div>`;
    h+='<div id="accMsg"></div>';
    const T=[['xp','XP'],['earned','Money earned'],['best','Best photo'],['nights','Nights'],['docs','Documented']];
    h+=`<div class="acc-card"><div style="font:700 15px var(--sans,system-ui);margin-bottom:8px">Leaderboard</div><div class="acc-tabs">${T.map(([k,l])=>`<button data-lb="${k}" class="${board===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -7329,10 +7359,10 @@ const ACC=(function(){
   on('accNew',()=>create($a('accNU').value,$a('accNP').value,$a('accNP2').value,true));
   on('accOut',()=>signOut());
   on('accDel',()=>{const b=$a('accDel');if(b.dataset.c){remove(me,$a('accDelP').value)}else{b.dataset.c=1;b.textContent='Confirm delete';const i=document.createElement('input');i.className='acc-in';i.type='password';i.id='accDelP';i.placeholder='Password to confirm';b.parentNode.insertBefore(i,b)}});
-  box.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{board=b.dataset.lb;render()});
+  box.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{board=b.dataset.lb;render();if(WEB)refreshBoard()});
   box.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){if(i.id==='accP'||i.id==='accU')$a('accIn')&&$a('accIn').click();else if(i.id.startsWith('accN'))$a('accNew')&&$a('accNew').click()}})}
  setTimeout(render,0);setInterval(()=>{const p=$a('tsPane');if(me&&p&&p.classList.contains('open')&&document.querySelector('.ts-sec.on[data-sec="acct"]')&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))render()},5000);
- return{me:()=>me,save,render,stats,_t:{create,signIn,signOut,accs:()=>accs,state:()=>state}}})();
+ return{me:()=>me,key:()=>me?me.toLowerCase():null,web:()=>WEB,save,render,stats,_t:{create,signIn,signOut,accs:()=>accs,state:()=>state}}})();
 // ================= THE DIRECTOR: dread, scares, contracts, streaks, rank-ups =================
 // Fear builds as the creature closes in and you stand in the dark: your heartbeat rises, the edges of your vision close in.
 // When things go quiet for too long, the woods play tricks — footsteps circling you, a branch snapping behind, a tall
@@ -7955,15 +7985,33 @@ const MP=(function(){
    const n=P.filter(q=>q.presence&&q.presence.in===v.id).length;L.push({id:v.id,nm:String(v.nm||'Server').slice(0,28),mx:Math.max(2,Math.min(8,+v.mx||4)),mk:v.mp==='mansion'?'The Mansion':String(v.mk||'').slice(0,20),mp:v.mp==='mansion'?'mansion':'woods',n:Math.max(1,n),peer:p.peer})}
   return L.filter((v,i)=>L.findIndex(w=>w.id===v.id)===i)}
  // ---------------- joining, creating, leaving
- async function enter(id){srv=await room.join('bnw-'+id);inSrv=true;srv.onPeers(onSrvPeers,()=>{});srv.onConnection(()=>{},()=>{});meP=null;for(const p of srv.peers())if(p.sameTab)meP=p.peer}
+ async function enter(id){srv=await room.join('bnw-'+id);inSrv=true;srv.onPeers(onSrvPeers,()=>{});srv.onConnection(()=>{},()=>{});meP=null;for(const p of srv.peers())if(p.sameTab)meP=p.peer;W.applied=null;W.cuts=new Set();W.cr=new Set();if(srv.onWorld)srv.onWorld(onWorld)}
+ // ---------------- the website server's shared world: it rolls the night, keeps the clock, the creature's health,
+ // the kill and the bounty, and every tree knocked down
+ const W={applied:null,cuts:new Set(),cr:new Set()};
+ const webSrv=()=>inSrv&&srv&&srv.onWorld?srv:null;
+ const worldM=w=>({k:w.k==='mn'?undefined:w.k,mp:w.mp,sd:w.sd,mn:w.mn,e:w.e});
+ function applyWorld(w){W.applied=w.night;NETN={ev:w.ev,mis:w.mis};startNight(worldM(w));setTimeout(()=>{try{if(w.mp!=='mansion')EVT._set(w.ev,false,w.mis)}catch(e){}},1300);setTimeout(()=>syncWorld(w,false),1500)}
+ function syncWorld(w,anim){if(!w)return;
+  for(const c of w.cuts||[]){const k=c[0]+','+c[1];if(W.cuts.has(k))continue;W.cuts.add(k);try{WEAP.netCut(c,anim)}catch(e){}}
+  for(const c of w.craters||[]){const k=c[0]+','+c[1];if(W.cr.has(k))continue;W.cr.add(k);try{if(MAP!=='mansion')blastCrater(c[0],c[1],c[2])}catch(e){}}
+  try{HUNT.netHp(w.hp,w.max,w.k)}catch(e){}if(w.dead)try{HUNT.netDie(w.dead,w.k)}catch(e){}}
+ function onWorld(d){if(!inSrv)return;
+  if(d.t==='w'){const w=d.w;if(W.applied!=null&&w.night!==W.applied&&started){applyWorld(w);toast('🌙 A new night begins on this server.')}else if(W.applied!=null)syncWorld(w,true)}
+  else if(d.t==='hp'){try{HUNT.netHp(d.hp,d.max)}catch(e){}}
+  else if(d.t==='cut'){const k=d.c[0]+','+d.c[1];if(!W.cuts.has(k)){W.cuts.add(k);if(!d.mine)try{WEAP.netCut(d.c,true)}catch(e){}}}
+  else if(d.t==='crater'){const k=d.c[0]+','+d.c[1];if(!W.cr.has(k)){W.cr.add(k);if(!d.mine)try{if(MAP!=='mansion')blastCrater(d.c[0],d.c[1],d.c[2])}catch(e){}}}}
+ function waitWorld(cb,fail){const t0=performance.now();const f=()=>{if(!inSrv)return;if(srv.world){cb(srv.world)}else if(performance.now()-t0<12000)setTimeout(f,200);else fail()};f()}
  async function create(nm,mk,mx,mp){if(inSrv)return;mp=mp==='mansion'?'mansion':'woods';const id=Math.random().toString(36).slice(2,8);try{await enter(id)}catch(e){toast('Could not create the server.');return}
   keepPick=MONPICK;host=true;MONPICK=mk;info={id,nm,mx,mp,mk:mp==='mansion'?'The Mansion':(MOPTS.find(o=>o[0]===mk)||[0,'Random'])[1]};OWN.ep=1;OWN.me=true;lobbyPresence();close();
+  if(webSrv()){srv.send('setup',{mp,pick:mk,nm,mx});waitWorld(w=>{applyWorld(w);toast((mp==='mansion'?'🏚️':'🌲')+' Server "'+nm+'" is open. Hold T to talk to players near you.')},()=>{toast('The game server didn\'t answer.');leave()});return}
   if(mp==='mansion'){setMap('mansion');MAN.setNet({seed:1+Math.random()*1e6|0,mon:['bn','wa','om'][Math.random()*3|0]})}else setMap('woods');startNight(null);toast((mp==='mansion'?'🏚️':'🌲')+' Server "'+nm+'" is open. Hold T to talk to players near you.')}
  async function join(v){if(inSrv)return;try{await enter(v.id)}catch(e){toast('Could not join that server.');return}keepPick=MONPICK;host=false;info={id:v.id,nm:v.nm,mx:v.mx,mk:v.mk};OWN.ep=0;OWN.me=false;lobbyPresence();close();
+  if(webSrv()){waitWorld(w=>{applyWorld(w);toast('🌲 Joined "'+v.nm+'". Hold T to talk.')},()=>{toast('The server didn\'t answer.');leave()});return}
   const t0=performance.now();const wait=()=>{const h=hostPeer();if(h&&h.presence.M){startNight(h.presence.M);toast('🌲 Joined "'+v.nm+'". Hold T to talk.')}else if(performance.now()-t0<9000)setTimeout(wait,250);else{toast('The server didn\'t answer.');leave()}};wait()}
  function startNight(M){if(M){if(M.mp==='mansion'){setMap('mansion');MAN.setNet({seed:+M.sd||1,mon:M.mn})}else setMap('woods')}if(M&&typeof M.k==='string'&&/^[a-z]{1,2}$/.test(M.k))MONPICK=M.k;if(!started){$('startBtn').onclick()}else{SH.reset()}
   if(M&&isFinite(M.e))setTimeout(()=>{G.elapsed=Math.max(0,Math.min(9.5,+M.e))},1200)}
- function leave(){if(!inSrv)return;if(SPEC.on){SPEC.on=false;specEl.style.display='none';setTimeout(()=>restartGame(),0)}PKL.setNet(null);try{srv.leave()}catch(e){}srv=null;inSrv=false;host=false;info=null;OWN.me=false;OWN.ep=0;for(const k in AV)dropAv(k);lobbyPresence();hud.style.display='none';if(keepPick)MONPICK=keepPick;MAN.clearNet();MAN.netState(0,0);toast('You left the server.')}
+ function leave(){if(!inSrv)return;if(SPEC.on){SPEC.on=false;specEl.style.display='none';setTimeout(()=>restartGame(),0)}PKL.setNet(null);try{srv.leave()}catch(e){}srv=null;inSrv=false;host=false;info=null;OWN.me=false;OWN.ep=0;NETN=null;W.applied=null;for(const k in AV)dropAv(k);lobbyPresence();hud.style.display='none';if(keepPick)MONPICK=keepPick;MAN.clearNet();MAN.netState(0,0);toast('You left the server.')}
  // ---------------- spectating: out of lives, you watch through the other players' eyes
  const SPEC={on:false,id:null};const specEl=$e('div','position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.55);color:#e8eadf;font:600 14px var(--sans,system-ui);padding:8px 18px;border-radius:999px;display:none;text-align:center;pointer-events:none',document.body);
  const specList=()=>Object.keys(AV).filter(k=>AV[k]&&!AV[k].dead).sort();
@@ -8119,7 +8167,7 @@ const MP=(function(){
   try{usr=await claude.use('user');if(usr){const id=await usr.id();const ps=await usr.profiles([id]);names.me=(ps&&ps[id]&&ps[id].name)||''}}catch(e){}
   try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>{if(!text)return;txQ++;txT=String(text).slice(0,200)})}}catch(e){dict=null}
   room.onPeers(ch=>{if(usr){const ids=ch.joined.map(p=>p.by).filter(b=>b&&!names[b]);if(ids.length)usr.profiles(ids).then(ps=>{for(const i of ids)names[i]=(ps&&ps[i]&&ps[i].name)||''}).catch(()=>{})}if(panel.style.display==='flex'&&!inSrv)render()},()=>{});lobbyPresence();if(panel.style.display==='flex')render()})();
- return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,spectating:()=>SPEC.on&&inSrv,open,frame,shot,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,_t:()=>({create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
+ return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,spectating:()=>SPEC.on&&inSrv,open,frame,shot,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,net:()=>webSrv(),myKey:()=>{let k=null;try{k=ACC.key()}catch(e){}return k||('guest:'+meP)},nextNight:()=>{const s2=webSrv();if(s2)s2.send('next',{})},_t:()=>({create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
 
 
 // ---- CREATURE LAIRS: each creature has a home out in the wider woods, marked on your map once you find it.

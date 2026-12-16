@@ -1,0 +1,10 @@
+{
+  "name": "bigfoot-night-watch-server",
+  "version": "2.0.0",
+  "description": "Game server for Bigfoot: Night Watch: accounts, saves, leaderboard, multiplayer and the shared world state",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0", "mongodb": "^6.10.0" },
+  "license": "MIT"
+}
