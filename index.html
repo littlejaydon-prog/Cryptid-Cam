@@ -1258,9 +1258,32 @@ if(ev&&ev.inFrame&&ev.score>0){try{enrage('photo')}catch(e){}}const PH=EVT.photo
 toast((PH.score?'📷 Score '+PH.score+' — ':'📷 ')+PH.cap);
 if(!calm()&&ev.inFrame&&!ev.occ&&ev.dist<35&&agg>=.4&&bf.grace<=0&&!fly&&!pl.dead&&bf.mode!=='attack'&&bf.mode!=='gloat'&&bf.mode!=='charge'){bf.mode='charge';bf.roared=false}}
 function camTick(){if(ease<.9)return;$('vfz').textContent='x'+(72/cam.fov).toFixed(1);$('vfn').textContent='PHOTOS '+photos.length;if(vfF++%6===0){const ev=evalShot(),lock=ev.inFrame&&!ev.occ&&ev.cx<.4;$('vfb').style.borderColor=lock?'#5df08a':'rgba(255,255,255,.8)';$('vfl').textContent=lock?'SUBJECT DETECTED':'';const gk=ANG.glitch();if(gk>.25){$('vfl').textContent=['SIGNAL CORRUPTED','▓▒░ NO SUBJECT ░▒▓','ERR — FRAME DROPPED','CANNOT RECORD'][Math.random()*4|0];$('vfb').style.borderColor=Math.random()<.5?'#ff3ad0':'#3affea'}}}
+// first-person hands, rebuilt to match the character's own: a rounded palm, jointed fingers with knuckles curled into a grip,
+// a thumb, the wrist, and a round sleeve in the outfit's jacket colour ending in a darker cuff. It reshapes the simple boxes
+// that every held item was built with, in place, so their positions and show/hide logic stay the same.
+function vmHands(){const SG=new T.SphereGeometry(1,14,10),CG=new T.CylinderGeometry(1,1,1,12,1,true),Y=new T.Vector3(0,1,0),v=(x,y,z)=>new T.Vector3(x,y,z);
+ const knob=(par,p,r)=>{const k=new T.Mesh(SG,skM);k.scale.setScalar(r);k.position.copy(p);par.add(k)};
+ const seg=(par,a,b,r0,r1)=>{const d=b.clone().sub(a),L=d.length();if(L<1e-5)return;const m=new T.Mesh(new T.CylinderGeometry(r1,r0,L,12,1,true),skM);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(Y,d.normalize());par.add(m);knob(par,b,r1)};
+ const chain=(par,P,r)=>{knob(par,P[0],r);for(let i=0;i+1<P.length;i++)seg(par,P[i],P[i+1],r*(1-.08*i),r*(1-.08*(i+1)))};
+ const list=[];vm.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&(o.material===skM||o.material===slM))list.push(o)});
+ for(const o of list){const p=o.geometry.parameters,K=o.material===slM?1:1.3,w=p.width*K,h=p.height*K,d=p.depth*K,mn=Math.min(w,h,d),mx=Math.max(w,h,d);
+  if(o.material===slM){const r=Math.min(w,h)*.5;o.geometry=new T.CylinderGeometry(r*.8,r*1.05,d,16,1).rotateX(PI/2);
+   const cf=new T.Mesh(new T.CylinderGeometry(r*.86,r*.84,Math.min(.035,d*.12),16).rotateX(PI/2),vmCuffM);cf.position.z=-d/2+.012;o.add(cf);continue}
+  o.geometry=new T.BufferGeometry();
+  if(mx/mn>2.2){// a lone finger or thumb: a jointed, rounded digit along its long axis, bent a little at each joint
+   const r=Math.min(mn*.55,(w+h+d-mx)*.3),a=w===mx?v(1,0,0):h===mx?v(0,1,0):v(0,0,1),side=a.x?v(0,-1,0):v(0,0,-1),L=mx/2-r;
+   chain(o,[a.clone().multiplyScalar(-L),a.clone().multiplyScalar(-L*.1).add(side.clone().multiplyScalar(r*.15)),a.clone().multiplyScalar(L*.55).add(side.clone().multiplyScalar(r*.3)),a.clone().multiplyScalar(L).add(side.clone().multiplyScalar(r*.55))],r);continue}
+  // a closed hand: wrist toward +z, knuckles toward -z, fingers curled down and back under the palm
+  const ts=o.position.x>.03?-1:o.position.x<-.03?1:-1;
+  const palm=new T.Mesh(SG,skM);palm.scale.set(w*.48,h*.42,d*.46);palm.position.set(0,h*.06,d*.06);o.add(palm);
+  const back=new T.Mesh(SG,skM);back.scale.set(w*.44,h*.22,d*.36);back.position.set(0,h*.24,d*.0);o.add(back);
+  const r=Math.min(w*.105,h*.2);[-.36,-.12,.12,.36].forEach((fx,i)=>{const f=[.94,1,.97,.86][i],x=fx*w*.98;
+   chain(o,[v(x,h*.24,-d*.26),v(x,h*.12,-d*(.26+.24*f)),v(x,-h*.22*f,-d*(.24+.24*f)),v(x,-h*.36*f,-d*.12)],r*(i===3?.88:1))});
+  chain(o,[v(ts*w*.34,h*.02,d*.2),v(ts*w*.5,-h*.12,-d*.08),v(ts*w*.38,-h*.24,-d*.3)],r*1.12);
+  seg(o,v(0,h*.04,d*.3),v(0,h*.02,d*.62),Math.min(w,h)*.36,Math.min(w,h)*.33)}}
 const VS=new T.Scene(),vmRoot=new T.Group(),vm=new T.Group();VS.add(vmRoot);vmRoot.add(vm);const vmCam=new T.Group();vm.add(vmCam);
 VS.add(new T.HemisphereLight(0xdfe8f2,0x5a4c40,1.2));const vl=new T.DirectionalLight(0xfff0e0,1.5);vl.position.set(.5,1,.8);VS.add(vl);
-const dm=(c,r2=.6,m=.2)=>new T.MeshStandardMaterial({color:c,roughness:r2,metalness:m}),cB=dm(0x23262b,.5,.5),cT=dm(0xa4a8b0,.3,.85),cL=dm(0x101215,.3,.6),cG=new T.MeshStandardMaterial({color:0x1a3350,roughness:.08,metalness:.9}),cS=new T.MeshStandardMaterial({color:0x101820,emissive:0x1a3a52,emissiveIntensity:.9}),cR=dm(0x141414,.95,0),skM=dm(0xc99a78,.75,0),slM=dm(0x4a5a3a,.95,0);
+const dm=(c,r2=.6,m=.2)=>new T.MeshStandardMaterial({color:c,roughness:r2,metalness:m}),cB=dm(0x23262b,.5,.5),cT=dm(0xa4a8b0,.3,.85),cL=dm(0x101215,.3,.6),cG=new T.MeshStandardMaterial({color:0x1a3350,roughness:.08,metalness:.9}),cS=new T.MeshStandardMaterial({color:0x101820,emissive:0x1a3a52,emissiveIntensity:.9}),cR=dm(0x141414,.95,0),skM=dm(0xb8876a,.6,0),slM=dm(0x4a5a3a,.95,0),vmCuffM=dm(0x2e3a26,.95,0);
 const vb=(g,m,p,r2)=>{const o=new T.Mesh(g,m);o.position.set(...p);if(r2)o.rotation.set(...r2);vmCam.add(o);return o};
 vb(new T.BoxGeometry(.17,.1,.075),cB,[0,0,0]);vb(new T.BoxGeometry(.172,.026,.077),cT,[0,.048,0]);vb(new T.CylinderGeometry(.036,.04,.05,24),cL,[0,-.004,-.062],[PI/2,0,0]);vb(new T.TorusGeometry(.038,.004,8,24),cT,[0,-.004,-.088]);vb(new T.CylinderGeometry(.03,.03,.006,24),cG,[0,-.004,-.09],[PI/2,0,0]);
 vb(new T.BoxGeometry(.04,.02,.02),cT,[.05,.07,0]);vb(new T.BoxGeometry(.035,.022,.03),cB,[-.05,.068,.012]);vb(new T.BoxGeometry(.045,.095,.07),cR,[.1,-.003,.002]);vb(new T.BoxGeometry(.012,.01,.012),cT,[.07,.065,.02]);vb(new T.BoxGeometry(.11,.065,.004),cS,[-.01,-.004,.04]);
@@ -1279,7 +1302,7 @@ vmMpFr=new T.MeshStandardMaterial({color:0xd8c79a,roughness:1});vmPaper=[vg2(vmM
 // the handheld radar: a small round unit, like a compass
 vmRd=new T.Group();vmRd.visible=false;vmMp.add(vmRd);{const body=new T.MeshStandardMaterial({color:0x1d2124,roughness:.55,metalness:.3}),rim=new T.MeshStandardMaterial({color:0x6a7076,roughness:.35,metalness:.8});vg2(vmRd,new T.CylinderGeometry(.068,.072,.026,40),body,[0,0,-.006],[PI/2,0,0]);vg2(vmRd,new T.TorusGeometry(.064,.006,8,40),rim,[0,0,.008]);vg2(vmRd,new T.CircleGeometry(.06,48),new T.MeshBasicMaterial({map:mapTex}),[0,0,.0085]);vg2(vmRd,new T.BoxGeometry(.018,.03,.012),body,[0,.078,-.004]);vg2(vmRd,new T.CylinderGeometry(.003,.003,.05,6),rim,[.03,.09,-.006]);vg2(vmRd,new T.SphereGeometry(.005,8,6),new T.MeshBasicMaterial({color:0xff4030}),[.03,.116,-.006])}
 vmPaper.push(vg2(vmMp,new T.BoxGeometry(.07,.05,.07),skM,[-.2,-.14,.02]),vg2(vmMp,new T.BoxGeometry(.07,.05,.07),skM,[.2,-.14,.02]),vg2(vmMp,new T.BoxGeometry(.07,.07,.34),slM,[-.22,-.2,.2],[.5,.1,0]),vg2(vmMp,new T.BoxGeometry(.07,.07,.34),slM,[.22,-.2,.2],[.5,-.1,0]));vg2(vmRd,new T.BoxGeometry(.075,.045,.06),skM,[.01,-.085,-.02]);
-vm.visible=true;
+vm.visible=true;setTimeout(()=>{try{vmHands()}catch(e){console.warn('vmHands',e)}},0);
 document.addEventListener('mousedown',e=>{if(e.button===2&&!pl.dead&&!galOpen){camHold=true;if(slot===0)setCam(true);else if(slot===3)gunAim=true;else if(slot===2){mapUp=true;if(!RADAR())drawMap()}}});
 document.addEventListener('mouseup',e=>{if(e.button===2&&camHold){camHold=false;setCam(false);gunAim=false;mapUp=false}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -7335,7 +7358,7 @@ const SKIN=(function(){
  // the pieces: the shirt is the jacket, its trim and the shirt under it (and the jacket's pattern); the legs are the trousers and the boots
  function parts(){const c0=has(def(cur))?cur:'ranger',ok=id=>{if(isSpecial(id))return id;const s=L.find(q=>q.id===id);return s&&has(s)?id:c0};if(!mix||typeof mix!=='object')return{hat:c0,top:c0,legs:c0};return{hat:ok(mix.hat),top:ok(mix.top),legs:ok(mix.legs)}}
  function look(P){const h=hatDef(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat,helm:P.hat==='moonhunter'}}
- function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}try{setHatPCH(P.hat)}catch(e){}}
+ function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}try{setHatPCH(P.hat)}catch(e){}try{slM.color.setHex(s.c[0]);vmCuffM.color.setHex(s.c[1]);const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(slM.map!==tx){slM.map=tx;slM.needsUpdate=true}}catch(e){}}
  function wear(id,pc){const s=pc==='hat'?hatDef(id):def(id);if(!has(s))return false;pc=pc||'all';
   if(pc==='all'){cur=id;mix=null}else{const P=parts();P[pc]=id;if(P.hat===P.top&&P.top===P.legs){cur=P.hat;mix=null}else mix=P}
   SV('bnwSkin',cur);SV('bnwMix',mix);apply(parts());render();return true}
