@@ -8464,11 +8464,10 @@ TERR=(()=>{
   // footprints: trails through the territory, patchy like real tracks in forest litter, plus a few leading out of it
   const prints=[],group=ft==='small'?3:1;
   function trail(x0,z0,x1,z1,dense){const L=Math.hypot(x1-x0,z1-z0),n=Math.floor(L/stride);let run=0,vis=rnd()<.6;const yaw0=Math.atan2(x1-x0,z1-z0),wig=rnd()*6.28;
-   for(let i=0;i<n&&prints.length<2600;i++){if(--run<=0){vis=!vis;run=vis?(dense?10+rnd()*20:6+rnd()*12):(dense?1+rnd()*5:3+rnd()*14)}if(!vis)continue;const u=i/n,yaw=yaw0+Math.sin(u*9+wig)*.35,x=x0+(x1-x0)*u+Math.sin(u*9+wig)*6,z=z0+(z1-z0)*u+Math.cos(u*7+wig)*6;
+   for(let i=0;i<n&&prints.length<4000;i++){const u=i/n,yaw=yaw0+Math.sin(u*9+wig)*.35,x=x0+(x1-x0)*u+Math.sin(u*9+wig)*6,z=z0+(z1-z0)*u+Math.cos(u*7+wig)*6;
     for(let gq=0;gq<group;gq++){const side=(i%2?1:-1)*len*.42,ox=Math.cos(yaw)*side+(gq?(gq-1.5)*1.1:0),oz=-Math.sin(yaw)*side+(gq?(rnd()-.5)*1.2:0),px=x+ox,pz=z+oz;if(!okP(px,pz))continue;prints.push([px,pz,yaw+(rnd()-.5)*.25])}}}
   const inner=()=>{for(let k=0;k<18;k++){const a=pt(rnd,.95),b=pt(rnd,.95);trail(a[0],a[1],b[0],b[1],true)}
-   // places where it stood, turned and paced: tight knots of prints going every which way
-   for(let k=0;k<28&&prints.length<2600;k++){const c=pt(rnd,.85);let yaw=rnd()*6.283;for(let j=0;j<8+rnd()*10;j++){yaw+=(rnd()-.5)*1.6;const x=c[0]+(rnd()-.5)*5,z=c[1]+(rnd()-.5)*5;if(okP(x,z))prints.push([x,z,yaw])}}};
+};
   for(let k=0;k<4;k++){const a=rnd()*6.283,x0=O.x+Math.cos(a)*O.R*.8,z0=O.z+Math.sin(a)*O.R*.8;let x1=O.x+Math.cos(a)*(O.R+110),z1=O.z+Math.sin(a)*(O.R+110);if(Math.hypot(x1-PK[0],z1-PK[1])<330){x1=O.x+Math.cos(a)*(O.R+30);z1=O.z+Math.sin(a)*(O.R+30)}trail(x1,z1,x0,z0)}
   inner();
   if(prints.length){const m=new T.MeshStandardMaterial({emissive:0xffc63a,emissiveIntensity:.55,map:tex('f_'+ft,FOOT[ft]),transparent:true,depthWrite:false,roughness:.45,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
