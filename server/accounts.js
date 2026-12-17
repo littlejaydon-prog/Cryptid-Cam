@@ -4,7 +4,7 @@
 'use strict';
 const crypto = require('crypto');
 
-const SYNC = ['bnwCash', 'bnwOwn', 'bnwJournal', 'bnwNights', 'bnwStats', 'bnwSkins', 'bnwSkin', 'bnwMix', 'bnwLastMis', 'bnwEarned', 'bnwBest', 'bnwStreak', 'bnwDay'];
+const SYNC = ['bnwCash', 'bnwOwn', 'bnwJournal', 'bnwNights', 'bnwStats', 'bnwSkins', 'bnwSkin', 'bnwMix', 'bnwBody', 'bnwLastMis', 'bnwEarned', 'bnwBest', 'bnwStreak', 'bnwDay'];
 const RANKS = [[0, 'Greenhorn'], [150, 'Trail Walker'], [400, 'Tracker'], [900, 'Field Researcher'], [1800, 'Cryptid Hunter'], [3200, 'Night Stalker'], [5200, 'Monster Chaser'], [8000, 'Legend of the Woods']];
 const EARN_RATE = 25;        // dollars per second of play the money check allows (photo sales, payouts, contracts…)
 const BUDGET_MAX = 30000;    // the most that can be banked up for one big sale
