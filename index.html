@@ -7240,6 +7240,23 @@ const SKIN=(function(){
  let own=LS('bnwSkins',[]),cur=LS('bnwSkin','ranger');if(!L.find(s=>s.id===cur))cur='ranger';
  let mix=LS('bnwMix',null),part='all';
  const def=id=>L.find(s=>s.id===id)||L[0];
+ // hats that aren't part of an outfit: none at all, and a rainbow propeller cap
+ const HATS=[{id:'nohat',n:'No hat',d:'Bare-headed. Nothing between you and the night air.',free:1,c:[0,0,0,0,0,0xc99a78,0xc99a78,0]},{id:'propeller',n:'Propeller Cap',d:'A rainbow cap with a spinning propeller on top. Whatever is out there will hear you coming. Or laugh.',free:1,c:[0,0,0,0,0,0xd42020,0x138a3a,0]}];
+ const hatDef=id=>HATS.find(h=>h.id===id)||def(id),isSpecial=id=>!!HATS.find(h=>h.id===id);
+ // the propeller cap model: six rainbow panels, a green brim, a button, and a two-bladed propeller (named propBlades so it can spin)
+ function propCap(rx,ry,rz){const G=new T.Group();G.name='propCap';const mm=c=>new T.MeshStandardMaterial({color:c,roughness:.6}),cols=[0xd42020,0xf2c21b,0x1f4fd6,0xd42020,0xf2c21b,0x1f4fd6];
+  for(let i=0;i<6;i++){const g=new T.SphereGeometry(1,8,8,i*PI/3,PI/3,0,PI/2),m=new T.Mesh(g,mm(cols[i]));m.scale.set(rx*1.04,ry*1.06,rz*1.04);G.add(m)}
+  const br=new T.Mesh(new T.SphereGeometry(1,20,8),mm(0x138a3a));br.scale.set(rx*.82,ry*.07,rz*.62);br.position.set(0,ry*.08,rz*.95);G.add(br);
+  const y=mm(0xf2c21b),bl=mm(0x1a8be0),top=ry*1.06;const bt=new T.Mesh(new T.SphereGeometry(rx*.14,10,8),y);bt.position.y=top;G.add(bt);
+  const st=new T.Mesh(new T.CylinderGeometry(rx*.05,rx*.05,rx*.35,8),y);st.position.y=top+rx*.17;G.add(st);
+  const P=new T.Group();P.name='propBlades';P.position.y=top+rx*.36;G.add(P);const hub=new T.Mesh(new T.SphereGeometry(rx*.12,10,8),y);P.add(hub);
+  for(const sd of[-1,1]){const b=new T.Mesh(new T.BoxGeometry(rx*1.05,rx*.04,rx*.26),bl);b.position.x=sd*rx*.6;b.rotation.x=sd*.25;P.add(b)}
+  return G}
+ let hatMode=null,capMeshes=[],propPCH=null;
+ function setHatPCH(h){hatMode=h;const sp=h==='nohat'||h==='propeller';for(const m of capMeshes)m.visible=!sp;
+  if(h==='propeller'&&!propPCH&&capMeshes.length){const big=capMeshes.reduce((a,b)=>b.scale.y>a.scale.y?b:a);propPCH=propCap(big.scale.x,big.scale.y,big.scale.z);propPCH.position.copy(big.position);big.parent.add(propPCH);
+   try{const rig=PCH.rig(),cw=rig.headMats[0].colorWrite;propPCH.traverse(o=>{if(o.isMesh){o.castShadow=true;rig.headMats.push(o.material);o.material.colorWrite=cw;o.material.depthWrite=cw}})}catch(e){}}
+  if(propPCH)propPCH.visible=h==='propeller'}
  const has=s=>!!(s.free||own.includes(s.id)||(s.doc&&JRN.isDoc(s.doc))||(s.docN&&JRN.docCount()>=s.docN));
  const why=s=>s.free?'Free':s.buy?(own.includes(s.id)?'Owned':'$'+s.buy+' at the shop'):s.doc?'Document '+((JRN.D.find(d=>d[0]===s.doc)||[])[1]||'?')+' to unlock':'Document '+s.docN+' creatures to unlock';
  // jacket patterns
@@ -7251,13 +7268,13 @@ const SKIN=(function(){
  let M=null;
  function grab(){if(M)return M;M=new Map();let rig;try{rig=PCH.rig()}catch(e){return null}const head=new Set(rig.headMats);
   rig.holder.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;const m=o.material,i=BASE.indexOf(m.color.getHex());if(i<0)return;
-   if(head.has(m)){if(!M.has(m)){M.set(m,{i,m,head:1});SKH.set(m,m.color.getHex())}return}
+   if(head.has(m)){if(!M.has(m)){M.set(m,{i,m,head:1});SKH.set(m,m.color.getHex())}if(i===5||i===6){o.userData.cap=1;if(!capMeshes.includes(o))capMeshes.push(o)}return}
    let e=[...M.values()].find(v=>v.src===m);if(!e){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;e={i,m:c,src:m};M.set(c,e);SKB.set(c,m)}o.material=e.m});return M}
  // the pieces: the shirt is the jacket, its trim and the shirt under it (and the jacket's pattern); the legs are the trousers and the boots
- function parts(){const ok=id=>{const s=L.find(q=>q.id===id);return s&&has(s)?id:cur};if(!mix||typeof mix!=='object')return{hat:cur,top:cur,legs:cur};return{hat:ok(mix.hat),top:ok(mix.top),legs:ok(mix.legs)}}
- function look(P){const h=def(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat}}
- function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}}
- function wear(id,pc){const s=def(id);if(!has(s))return false;pc=pc||'all';
+ function parts(){const ok=id=>{if(isSpecial(id))return id;const s=L.find(q=>q.id===id);return s&&has(s)?id:cur};if(!mix||typeof mix!=='object')return{hat:cur,top:cur,legs:cur};return{hat:ok(mix.hat),top:ok(mix.top),legs:ok(mix.legs)}}
+ function look(P){const h=hatDef(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat}}
+ function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}try{setHatPCH(P.hat)}catch(e){}}
+ function wear(id,pc){const s=pc==='hat'?hatDef(id):def(id);if(!has(s))return false;pc=pc||'all';
   if(pc==='all'){cur=id;mix=null}else{const P=parts();P[pc]=id;if(P.hat===P.top&&P.top===P.legs){cur=P.hat;mix=null}else mix=P}
   SV('bnwSkin',cur);SV('bnwMix',mix);apply(parts());render();return true}
  // what other players and your body are sent: one outfit id, or "shirt,legs,hat"
@@ -7268,17 +7285,17 @@ const SKIN=(function(){
  function svg(s,w=84){const c=s.c.map(hx);return `<svg viewBox="0 0 60 100" width="${w}" height="${w*100/60|0}"><ellipse cx="30" cy="97" rx="18" ry="3" fill="rgba(0,0,0,.35)"/><rect x="20" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="31" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="18" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="31" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="18" y="30" width="24" height="36" rx="6" fill="${c[0]}"/><rect x="27" y="31" width="6" height="22" fill="${c[4]}"/><rect x="18" y="58" width="24" height="5" fill="${c[1]}"/><rect x="10" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><rect x="41" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><circle cx="14.5" cy="62" r="3.5" fill="#c99a78"/><circle cx="45.5" cy="62" r="3.5" fill="#c99a78"/><circle cx="30" cy="20" r="9" fill="#c99a78"/><path d="M20.5 17 Q30 6 39.5 17 Z" fill="${c[5]}"/><rect x="28" y="14" width="15" height="3" rx="1.5" fill="${c[6]}"/></svg>`}
  // the title screen picker
  // ---- the loadout preview: your own character, turning slowly, in whatever you pick
- let sel=null,PV=null;
+ let sel=null,PV=null,P0caps=null;
  function pvStart(){const box=document.getElementById('ldPrev');if(!box||PV)return;let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
   const w=box.clientWidth||260,h=box.clientHeight||380;r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(w,h);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.5;box.appendChild(r.domElement);
   const sc=new T.Scene();sc.add(new T.HemisphereLight(0xcfd8e8,0x2a2418,.35));const k=new T.DirectionalLight(0xfff0dd,1.1);k.position.set(2,3,3);sc.add(k);const rim=new T.DirectionalLight(0x9ab8ff,1);rim.position.set(-2.5,2,-3);sc.add(rim);
   const fl=new T.Mesh(new T.CircleGeometry(.75,40),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35}));fl.rotation.x=-PI/2;fl.position.y=.002;sc.add(fl);
-  let rig;try{rig=PCH.rig()}catch(e){r.dispose();r.domElement.remove();return}const fig=rig.holder.clone(true);fig.visible=true;fig.traverse(o=>{o.visible=true});fig.position.set(0,0,0);fig.rotation.set(0,0,0);sc.add(fig);
+  let rig;try{rig=PCH.rig()}catch(e){r.dispose();r.domElement.remove();return}const fig=rig.holder.clone(true);fig.visible=true;fig.traverse(o=>{o.visible=true});const fCaps=[],fProp=[];fig.traverse(o=>{if(o.userData&&o.userData.cap)fCaps.push(o);if(o.name==='propCap')fProp.push(o)});P0caps={fCaps,fProp,fig};fig.position.set(0,0,0);fig.rotation.set(0,0,0);sc.add(fig);
   const hm=rig.headMats.map(m=>[m,m.colorWrite,m.depthWrite]);for(const m of rig.headMats){m.colorWrite=true;m.depthWrite=true}
   const box3=new T.Box3().setFromObject(fig),hgt=Math.max(1.2,box3.max.y-box3.min.y),cy=box3.min.y+hgt*.52;const cm=new T.PerspectiveCamera(30,w/h,.05,50);cm.position.set(0,cy+.1,hgt*1.95);cm.lookAt(0,cy,0);fl.position.y=box3.min.y+.003;
-  const P={r,sc,fig,cm,hm,yaw:.5,drag:null,lt:performance.now(),raf:0};PV=P;const cv=r.domElement;cv.style.touchAction='none';cv.style.cursor='grab';
+  const P={r,sc,fig,cm,hm,yaw:.5,drag:null,lt:performance.now(),raf:0,hc:P0caps};PV=P;const cv=r.domElement;cv.style.touchAction='none';cv.style.cursor='grab';
   cv.onpointerdown=e=>{P.drag=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};cv.onpointermove=e=>{if(P.drag==null)return;P.yaw+=(e.clientX-P.drag)*.012;P.drag=e.clientX};cv.onpointerup=cv.onpointercancel=()=>{P.drag=null;cv.style.cursor='grab';P.idle=performance.now()};
-  const loop=()=>{if(PV!==P)return;P.raf=requestAnimationFrame(loop);const n=performance.now(),dt=Math.min(.05,(n-P.lt)/1000);P.lt=n;if(P.drag==null&&n-(P.idle||0)>1500)P.yaw+=dt*.45;fig.rotation.y=P.yaw;fig.position.y=.006*Math.sin(n*.0016);
+  const loop=()=>{if(PV!==P)return;P.raf=requestAnimationFrame(loop);const n=performance.now(),dt=Math.min(.05,(n-P.lt)/1000);P.lt=n;if(P.drag==null&&n-(P.idle||0)>1500)P.yaw+=dt*.45;fig.rotation.y=P.yaw;{const H=P.hc,sp=hatMode==='nohat'||hatMode==='propeller';for(const m of H.fCaps)m.visible=!sp;if(hatMode==='propeller'&&!H.fProp.length&&propPCH){const c=propPCH.clone(true);c.position.copy(propPCH.position);const par=H.fCaps.length?H.fCaps[0].parent:null;if(par){par.add(c);H.fProp.push(c)}}for(const g of H.fProp){g.visible=hatMode==='propeller';const b=g.getObjectByName('propBlades');if(b)b.rotation.y+=dt*14}}fig.position.y=.006*Math.sin(n*.0016);
    const W=box.clientWidth,H=box.clientHeight;if(W&&H&&(W!==P.w||H!==P.h)){P.w=W;P.h=H;r.setSize(W,H);cm.aspect=W/H;cm.updateProjectionMatrix()}r.render(sc,cm)};loop()}
  function pvStop(){const P=PV;if(!P)return;PV=null;cancelAnimationFrame(P.raf);for(const[m,c,d]of P.hm){m.colorWrite=c;m.depthWrite=d}try{P.r.dispose();P.r.forceContextLoss&&P.r.forceContextLoss()}catch(e){}P.r.domElement.remove();sel=null;apply(parts());render()}
  setInterval(()=>{const pane=document.getElementById('tsPane'),on=!started&&!!document.querySelector('#tsPane.open .ts-sec.on[data-sec="outfit"]');if(pane)pane.classList.toggle('wide',on);if(on&&!PV)pvStart();else if(!on&&PV)pvStop()},200);
@@ -7316,13 +7333,13 @@ const SKIN=(function(){
    if(!q.own){if(SHOP.cash()<q.c){gNote('Not enough cash for the '+q.n+' ('+money(q.c)+').');return}SHOP.pay(-q.c);o.g[q.k]=true;try{SHOP._save()}catch(e){}}SHOP.setLo(gslot,q.k);try{ACC.save()}catch(e){}gNote((q.own?'':'Bought: ')+q.n+' → slot '+(gslot+1));render()});
   el.querySelectorAll('.gd-opt[data-v]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.v.split(':').map(Number),q=gOpts(i)[j];if(q.k===curOf(i))return;gPick(i,q)});
   el.querySelectorAll('.gd-opt[data-g]').forEach(b=>b.onclick=()=>{const r=SHOP.gad().find(x=>x[0]===b.dataset.g);if(r)gBuyPocket(r[0],r[1],r[2])})}
- function render(){const el=document.getElementById('fitPick');if(!el)return;el.innerHTML='';if(part==='gad'){gRender(el);info();return}el.style.display='';el.className='';for(const s of L){const ok=has(s),b=document.createElement('button');b.className='fit-opt';const P=parts(),mine=part==='all'?(!mix&&s.id===cur):P[part]===s.id;b.setAttribute('aria-pressed',sel?s.id===sel:mine);const art=part==='all'?s:look(Object.assign({},P,{[part]:s.id}));if(!ok)b.classList.add('locked');
-   const PN={hat:'hat',top:'shirt',legs:'legs'}[part];b.innerHTML=`<span class="fit-art">${svg(art,56)}</span><b>${s.n}${PN?' '+PN:''}</b><i>${part==='all'?s.d:'The '+PN+' from the '+s.n+' outfit.'}</i><em>${mine?'Wearing':ok?(s.free?'Free':'Unlocked'):why(s)}</em>`;b.onclick=()=>{if(has(s)){sel=null;wear(s.id,part)}else{sel=s.id;apply(part==='all'?s.id:Object.assign(parts(),{[part]:s.id}));render()}};el.appendChild(b)}info()}
+ function render(){const el=document.getElementById('fitPick');if(!el)return;el.innerHTML='';if(part==='gad'){gRender(el);info();return}el.style.display='';el.className='';for(const s of(part==='hat'?[...HATS,...L]:L)){const sp=isSpecial(s.id);const ok=has(s),b=document.createElement('button');b.className='fit-opt';const P=parts(),mine=part==='all'?(!mix&&s.id===cur):P[part]===s.id;b.setAttribute('aria-pressed',sel?s.id===sel:mine);const art=part==='all'?s:look(Object.assign({},P,{[part]:s.id}));if(!ok)b.classList.add('locked');
+   const PN={hat:'hat',top:'shirt',legs:'legs'}[part];b.innerHTML=`<span class="fit-art">${svg(art,56)}</span><b>${s.n}${PN&&!sp?' '+PN:''}</b><i>${part==='all'||sp?s.d:'The '+PN+' from the '+s.n+' outfit.'}</i><em>${mine?'Wearing':ok?(s.free?'Free':'Unlocked'):why(s)}</em>`;b.onclick=()=>{if(has(s)){sel=null;wear(s.id,part)}else{sel=s.id;apply(part==='all'?s.id:Object.assign(parts(),{[part]:s.id}));render()}};el.appendChild(b)}info()}
  function info(){const el=document.getElementById('ldInfo');if(!el)return;const P=parts();
   document.querySelectorAll('#ldTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.p===part);b.onclick=()=>{part=b.dataset.p;if(sel){sel=null;apply(parts())}render()}});
   if(part==='gad'){const LO5=SHOP.lo(),IT=items();el.innerHTML=`<b>Loadout</b><i>${LO5.map((k,p)=>{const q=k?IT.find(x=>x.k===k):null;return(q?q.ic:'·')+' '+(p+1)+'. '+(q?q.n:'Empty')}).join('<br>')}</i><em>Cash ${money(SHOP.cash())}</em>`;return}
   if(sel){const s=def(sel);el.innerHTML=`<b>${s.n}${part==='all'?'':' — '+{hat:'hat',top:'shirt',legs:'legs'}[part]}</b><i>${s.d}</i><em class="lk">🔒 ${why(s)}</em>`;return}
-  const same=P.hat===P.top&&P.top===P.legs;el.innerHTML=same?`<b>${def(P.top).n}</b><i>${def(P.top).d}</i><em>✓ Wearing</em>`:`<b>Custom look</b><i>🧢 Hat: ${def(P.hat).n}<br>🧥 Shirt: ${def(P.top).n}<br>👖 Legs: ${def(P.legs).n}</i><em>✓ Wearing</em>`}
+  const same=P.hat===P.top&&P.top===P.legs;el.innerHTML=same?`<b>${def(P.top).n}</b><i>${def(P.top).d}</i><em>✓ Wearing</em>`:`<b>Custom look</b><i>🧢 Hat: ${hatDef(P.hat).n}<br>🧥 Shirt: ${def(P.top).n}<br>👖 Legs: ${def(P.legs).n}</i><em>✓ Wearing</em>`}
  const css=document.createElement('style');css.textContent=`#fitPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.fit-opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto 1fr auto;column-gap:12px;padding:10px;border:1px solid rgba(216,230,200,.13);border-radius:10px;background:rgba(20,26,20,.55)}
  .fit-opt:hover{border-color:rgba(216,230,200,.35)}.fit-opt[aria-pressed=true]{border-color:#c8d8a8;background:rgba(60,76,50,.5)}.fit-opt.locked{opacity:.55;cursor:default}.fit-art{grid-row:1/4;display:flex;align-items:center;justify-content:center}
  .fit-opt b{font:600 14px var(--sans,system-ui);color:#e8eedd}.fit-opt i{font:12px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:3px 0 5px}.fit-opt em{font:600 10.5px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#c8b070}
@@ -7342,7 +7359,9 @@ const SKIN=(function(){
  @media (max-width:700px){.ld-l{flex:1 1 100%;position:static}#ldPrev{width:100%;height:300px}}`;document.head.appendChild(css);
  // other players' avatars wear their outfit
  function paintAv(a,id,AVM){const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});if(!a.mats){a.mats={};const want={jk:AVM.jk,pt:AVM.pt,ht:AVM.ht,bt:AVM.bt};for(const k in want)a.mats[k]=want[k].clone();a.cl.traverse(o=>{if(!o.isMesh)return;for(const k in want)if(o.material===want[k])o.material=a.mats[k]})}
-  a.mats.jk.color.setHex(s.c[0]);a.mats.pt.color.setHex(s.c[2]);a.mats.ht.color.setHex(s.c[5]);a.mats.bt.color.setHex(s.c[7])}
+  a.mats.jk.color.setHex(s.c[0]);a.mats.pt.color.setHex(s.c[2]);a.mats.ht.color.setHex(s.c[5]);a.mats.bt.color.setHex(s.c[7]);
+  const hid=q.length===3?q[2]:q[0],spc=hid==='nohat'||hid==='propeller';a.cl.traverse(o=>{if(o.isMesh&&o.material===a.mats.ht)o.visible=!spc});
+  if(hid==='propeller'&&!a.prop){const root=a.cl.children[0]||a.cl;a.prop=propCap(.108,.07,.115);a.prop.position.set(0,1.705,0);root.add(a.prop)}if(a.prop)a.prop.visible=hid==='propeller'}
  setTimeout(()=>{apply(parts());render()},0);
  return{_load:()=>{own=LS('bnwSkins',[]);cur=LS('bnwSkin','ranger');mix=LS('bnwMix',null);if(!L.find(s=>s.id===cur))cur='ranger';try{apply(parts())}catch(e){}try{render()}catch(e){}},code,parts,L,def,has,why,svg,wear,buy,apply,render,paintAv,cur:()=>cur,owned:id=>own.includes(id)}})();
 // ================= ACCOUNTS =================
@@ -8229,7 +8248,7 @@ const MP=(function(){
   else if(w==='railgun'){b(M.black,.085,.6,.12,0,-.18,0);b(M.glow,.09,.42,.012,0,-.2,.062);b(M.metal,.07,.16,.15,0,.06,-.04);for(const x of[-.032,.032])b(M.metal,.018,.22,.03,x,-.56,0);b(M.glow,.04,.02,.04,0,-.6,0)}
   else{b(M.wood,.05,.24,.1,0,.08,-.02);b(M.metal,.05,.24,.08,0,-.12,0);c(M.metal,.012,.6,0,-.52,.02);c(M.black,.02,.2,0,-.15,.075);b(M.wood,.045,.3,.05,0,-.3,-.03)}
   G.visible=false;return a.H[code]=G}
- function heldTick(a){const code=a.sit||a.dz||a.dead?'':String(a.h||'').slice(0,14);if(code!==a.hc){a.hc=code;for(const k in a.H||{})a.H[k].visible=false;if(code)heldModel(a,code).visible=true}
+ function heldTick(a){if(a.prop&&a.prop.visible){const b=a.prop.getObjectByName('propBlades');if(b)b.rotation.y+=.25}const code=a.sit||a.dz||a.dead?'':String(a.h||'').slice(0,14);if(code!==a.hc){a.hc=code;for(const k in a.H||{})a.H[k].visible=false;if(code)heldModel(a,code).visible=true}
   if(!code)return;const Rt=a.arms.find(A=>A.s>0),Lf=a.arms.find(A=>A.s<0),k=code[0],gun=k==='g',two=gun&&code!=='g:revolver',up=gun?1.45:k==='m'||k==='r'?1.15:k==='c'?1.25:1.0,bob=a.sp>.3?.08*Math.sin(a.ph*2):0,pit=Math.max(-.8,Math.min(.8,a.w||0));
   Rt.sh.rotation.x=-up-(gun||k==='f'?pit:0)+bob;Rt.sh.rotation.z=two?-.08:0;Rt.el.rotation.x=gun?-.05:-.35;
   if(two||k==='m'||k==='r'||k==='c'){Lf.sh.rotation.x=-up*.92-(gun?pit:0)+bob;Lf.sh.rotation.z=-Lf.s*(two?.5:.35);Lf.el.rotation.x=-.55}}
