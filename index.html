@@ -8323,18 +8323,18 @@ const MP=(function(){
   for(let i=0;i<n;i++){const b=u[3+(i>>1)];if(b===undefined)break;const nb=i&1?b>>4:b&15;let st=ST[ix],vd=st>>3;if(nb&4)vd+=st;if(nb&2)vd+=st>>1;if(nb&1)vd+=st>>2;pv+=nb&8?-vd:vd;pv=Math.max(-32768,Math.min(32767,pv));ix=Math.max(0,Math.min(88,ix+IX[nb]));out[i]=pv/32768}return out}
  function playVoice(a,vc){if(!AC||!panFor(a)||a.d>VR||!(vc.n>0&&vc.n<=3000))return;let u;try{u=unb64(vc.a)}catch(e){return}const f=dec(u,vc.n|0),b=AC.createBuffer(1,f.length,SR);b.copyToChannel?b.copyToChannel(f,0):b.getChannelData(0).set(f);
   const s=AC.createBufferSource();s.buffer=b;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2800;s.connect(lp);lp.connect(a.pan);const now=AC.currentTime;let st=Math.max(now+.12,a.nt||0);if(st>now+.6)st=now+.12;s.start(st);a.nt=st+b.duration}
- let mic=null,micTry=false,talking=false,acc=[],accPos=0,vq=0,vOut=null,dictOn=false,txQ=0,txT='';
+ let vGain=1,tHeld=false,mic=null,micTry=false,talking=false,acc=[],accPos=0,vq=0,vOut=null,dictOn=false,txQ=0,txT='';
  async function startMic(){if(micTry)return;micTry=true;try{if(!AC&&typeof audioInit==='function')audioInit();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    const src=AC.createMediaStreamSource(st),pr=AC.createScriptProcessor(2048,1,1),z=AC.createGain();z.gain.value=0;src.connect(pr);pr.connect(z);z.connect(AC.destination);const ratio=AC.sampleRate/SR;
-   pr.onaudioprocess=e=>{if(!talking)return;const x=e.inputBuffer.getChannelData(0);for(let i=0;i<x.length;i++){accPos+=1;if(accPos>=ratio){accPos-=ratio;acc.push(Math.max(-32768,Math.min(32767,Math.round(x[i]*32767*1.6))))}}if(acc.length>2400)acc=acc.slice(-2400)};mic=st;toast('🎤 Microphone on — hold T to talk.')}
-  catch(e){mic=null;if(dict){toast('🎤 No microphone access here — hold T and speak: your words will be read out to players near you.')}else toast('🎤 Voice chat needs microphone access.')}}
- function voicePacket(){if(!acc.length)return vOut;const s=Int16Array.from(acc.splice(0,Math.min(acc.length,1800)));vOut={q:++vq,n:s.length,a:b64(enc(s))};return vOut}
+   pr.onaudioprocess=e=>{if(!talking)return;const x=e.inputBuffer.getChannelData(0);for(let i=0;i<x.length;i++){accPos+=1;if(accPos>=ratio){accPos-=ratio;acc.push(Math.max(-32768,Math.min(32767,Math.round(x[i]*32767*1.6))))}}if(acc.length>2400)acc=acc.slice(-2400)};mic=st;if(tHeld){talking=true;talkEl.style.display='block'}toast('🎤 Microphone on — hold T to talk.')}
+  catch(e){mic=null;console.warn('voice mic error',e&&e.name,e&&e.message);if(dict){toast('🎤 No microphone access here — hold T and speak: your words will be read out to players near you.')}else toast('🎤 Voice chat needs microphone access.')}}
+ function voicePacket(){if(!acc.length)return vOut;const s=Int16Array.from(acc.splice(0,Math.min(acc.length,1800)));{let pk=0;for(const v of s)pk=Math.max(pk,Math.abs(v));vGain+=((pk>700?Math.min(4,18000/pk):vGain)-vGain)*.5;if(vGain>1.05)for(let i=0;i<s.length;i++)s[i]=Math.max(-32768,Math.min(32767,Math.round(s[i]*vGain)))}vOut={q:++vq,n:s.length,a:b64(enc(s))};return vOut}
  function speakText(a,txt){if(!txt||a.d>VR)return;a.talkT=performance.now()*.001+Math.min(6,1+txt.length*.06);try{const u=new SpeechSynthesisUtterance(txt);u.volume=Math.max(.05,Math.min(1,1-a.d/VR));u.rate=1.02;speechSynthesis.speak(u)}catch(e){}}
- addEventListener('keydown',e=>{if(e.code!=='KeyT'||e.repeat||!inSrv||!started||ended)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ addEventListener('keydown',e=>{if(e.code!=='KeyT'||e.repeat||!inSrv||!started||ended)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;tHeld=true;
   if(mic){talking=true;talkEl.style.display='block';return}
   if(!micTry){startMic();return}
   if(dict&&!dictOn){try{dict.start().catch(()=>{});dictOn=true;talkEl.style.display='block'}catch(e){}}});
- addEventListener('keyup',e=>{if(e.code!=='KeyT')return;talking=false;talkEl.style.display='none';if(dictOn){dictOn=false;try{dict.stop()}catch(e){}}});
+ addEventListener('keyup',e=>{if(e.code!=='KeyT')return;tHeld=false;talking=false;talkEl.style.display='none';if(dictOn){dictOn=false;try{dict.stop()}catch(e){}}});
  // ---------------- per frame
  let lt=performance.now(),swT=0,lastJs='',lastFull=0;
  function frame(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;const t=n*.001;try{corpseTick(dt)}catch(e){}if(!inSrv)return;
@@ -8352,13 +8352,13 @@ const MP=(function(){
    {const q=PKL.net();P.seat=q.seat;P.sy=q.sy;P.tr=q.tr}
    if(host)P.M={tr:TERR&&TERR.on?[r(TERR.x),r(TERR.z)]:null,k:MON,e:Math.round(G.elapsed*100)/100,nm:info&&info.nm,mx:info&&info.mx,mp:MAP,sd:MAP==='mansion'?MAN.net().seed:0,mn:MAP==='mansion'?MAN.net().mon:''};else P.M=null;
    P.mn=MAN.myState();
-   P.cr=OWN.me&&started?encodeCreature():null;let js=JSON.stringify(P);if(js.length>3800){P.vc=null;js=JSON.stringify(P);if(js.length>3800&&P.cr){P.cr.b='';P.cr.n=-1;js=JSON.stringify(P)}}const jk=js.replace(/"q":\d+,?/g,'');if(jk!==lastJs||n-lastFull>1000){lastJs=jk;lastFull=n;srv.presence(P).catch(()=>{})}}}
+   P.cr=OWN.me&&started?encodeCreature():null;let js=JSON.stringify(P);const CAP=webSrv()?10000:3800;if(js.length>CAP&&P.cr){P.cr.b='';P.cr.n=-1;js=JSON.stringify(P)}if(js.length>CAP&&P.vc){P.vc=null;js=JSON.stringify(P)}const jk=js.replace(/"q":\d+,?/g,'');if(jk!==lastJs||n-lastFull>1000){lastJs=jk;lastFull=n;srv.presence(P).catch(()=>{})}}}
  // ---------------- connect
  (async()=>{try{room=await claude.use('room')}catch(e){room=null}if(!room){avail='no';if(panel.style.display==='flex')render();return}avail='ok';
   try{usr=await claude.use('user');if(usr){const id=await usr.id();const ps=await usr.profiles([id]);names.me=(ps&&ps[id]&&ps[id].name)||''}}catch(e){}
   try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>{if(!text)return;txQ++;txT=String(text).slice(0,200)})}}catch(e){dict=null}
   room.onPeers(ch=>{if(usr){const ids=ch.joined.map(p=>p.by).filter(b=>b&&!names[b]);if(ids.length)usr.profiles(ids).then(ps=>{for(const i of ids)names[i]=(ps&&ps[i]&&ps[i].name)||''}).catch(()=>{})}if(panel.style.display==='flex'&&!inSrv)render()},()=>{});lobbyPresence();if(panel.style.display==='flex')render()})();
- return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,avPos:()=>{const o=[];if(inSrv)for(const k in AV){const a=AV[k];if(a.init&&!a.dz)o.push([a.x,a.z])}return o},spectating:()=>SPEC.on&&inSrv,open,frame,shot,shotHit,fires,pvp,pk,corpses:()=>CORPSE,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,net:()=>webSrv(),myKey:()=>{let k=null;try{k=ACC.key()}catch(e){}return k||('guest:'+meP)},nextNight:()=>{const s2=webSrv();if(s2)s2.send('next',{})},_t:()=>({create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
+ return{beams:()=>{const o=[];if(!inSrv)return o;for(const k in AV){const a=AV[k];if(!a.fl||a.dead)continue;const cw=Math.cos(a.w);o.push([a.x,a.y+1.5,a.z,-Math.sin(a.yw)*cw,Math.sin(a.w),-Math.cos(a.yw)*cw])}return o},spectate,specCam,avPos:()=>{const o=[];if(inSrv)for(const k in AV){const a=AV[k];if(a.init&&!a.dz)o.push([a.x,a.z])}return o},spectating:()=>SPEC.on&&inSrv,open,frame,shot,shotHit,fires,pvp,pk,corpses:()=>CORPSE,rep:()=>inSrv&&!OWN.me&&started,on:()=>inSrv,net:()=>webSrv(),myKey:()=>{let k=null;try{k=ACC.key()}catch(e){}return k||('guest:'+meP)},nextNight:()=>{const s2=webSrv();if(s2)s2.send('next',{})},_t:()=>({vstate:()=>({mic:!!mic,micTry,talking,tHeld,acc:acc.length,vq,AC:AC&&AC.state,inSrv,started,ended}),info:()=>info,create,join,leave,OWN,AV,enc:encodeCreature,dec:decodeCreature,applyReplica,enc4:enc,dec4:dec})}})();
 
 
 // ---- CREATURE LAIRS: each creature has a home out in the wider woods, marked on your map once you find it.
