@@ -6847,7 +6847,7 @@ SHOP=(function(){
    const lv=d>45?0:Math.min(8,Math.ceil((45-d)/45*8)),n=performance.now();H.innerHTML='MOTION'+Array.from({length:8},(_,i)=>`<i class="${i<lv?(lv>=6?'hot':'on'):''}"></i>`).join('');
    if(lv&&AC&&n>SS.beep){SS.beep=n+Math.max(90,1300-lv*150);const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=lv>=6?1400:900;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0005,t+.05);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.06)}}}
  setTimeout(apply,0);
- return{_save:()=>save(),_load:()=>{cash=LS('bnwCash',0)|0;const o=LS('bnwOwn',{});for(const k of Object.keys(own))delete own[k];Object.assign(own,{car:'rusty',cars:['rusty'],g:{}},o);if(!own.cars.includes('rusty'))own.cars.push('rusty');try{apply()}catch(e){}try{if(isOpen)render()}catch(e){}},pay:v=>{cash+=v;save()},_spray:()=>spray(),_cash:v=>{cash=v},refill:()=>{SS.spray=1;SS.horn=1},_boost:ms=>{SS.boost=performance.now()+ms},open,close,isOpen:()=>isOpen,post,apply,cash:()=>cash,own:()=>own,price,_sell:sell,_render:render,ld:LD,setLd,lo:LO,setLo,weps:()=>WEPS,gad:()=>GAD}})();
+ return{_save:()=>save(),_load:()=>{cash=LS('bnwCash',0)|0;const o=LS('bnwOwn',{});for(const k of Object.keys(own))delete own[k];Object.assign(own,{car:'rusty',cars:['rusty'],g:{}},o);if(!own.cars.includes('rusty'))own.cars.push('rusty');try{apply()}catch(e){}try{if(isOpen)render()}catch(e){}},pay:v=>{cash+=v;save()},_spray:()=>spray(),_cash:v=>{cash=v},refill:()=>{SS.spray=1;SS.horn=1},_boost:ms=>{SS.boost=performance.now()+ms},open,close,isOpen:()=>isOpen,post,apply,cash:()=>cash,own:()=>own,price,_sell:sell,_render:render,nPhotos:()=>photos.length,ld:LD,setLd,lo:LO,setLo,weps:()=>WEPS,gad:()=>GAD}})();
 // no shopping in the middle of a fight to the death
 {const o0=SHOP.open;SHOP.open=function(){if(HUNT.on()){toast('⚔ Not now — the '+HUNT.name()+' is still hunting you. The shop opens again once the fight is over.');return}return o0.apply(this,arguments)}}
 // ---- THE RESEARCHER AND THE MISSING HIKERS: Dr. Marsh waits under a canopy at the edge of the parking lot. She buys
@@ -7014,8 +7014,8 @@ const QST=(function(){
   else if(st==='find')line=`They should be ${Q.area}. It’s circled on your map. Look for a tent or a fire — and hurry.`;
   else if(st==='escort')line=HK.every(h=>h.st==='follow'||h.ride)?'Bring them here — right up to the canopy.':'You found them? Where are they? Don’t leave anyone out there.';
   else line=Q.paid?['Dana and Mike are safe because of you. Now get yourself somewhere safe until morning.','I’m still buying photographs, if you have any.'][talkI++%2]:'Get somewhere safe until morning.';
-  SHOP.open(line,'res')}
- addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!near()||SHOP.isOpen()||(MAN&&MAN.on))return;sfx('wood',.2);talk()});
+  DLG.say('Dr. Elaine Marsh','Cascade Cryptid Institute',line,()=>{if(SHOP.nPhotos())SHOP.open('Let’s see what you’ve brought me.','res')},res&&res.cl)}
+ addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!near()||SHOP.isOpen()||DLG.isOpen()||(MAN&&MAN.on))return;sfx('wood',.2);talk()});
  // ---------------- per frame
  let lt=performance.now(),tipT=0;
  function tick(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;if(!built){build();if(!built)return}const woods=!(MAN&&MAN.on);
@@ -8668,6 +8668,35 @@ TERR=(()=>{
  function draw(g,P,small){if(!O.on||small)return;const c=O.cl;if(c&&c.told&&c.k===O.x+','+O.z){const[q,r]=P(c.x,c.z),[q2]=P(c.x+c.r,c.z),rr=Math.abs(q2-q);g.save();g.setLineDash([3,4]);g.strokeStyle='rgba(30,40,80,.7)';g.lineWidth=2;g.beginPath();g.arc(q,r,rr,0,7);g.stroke();g.setLineDash([]);g.fillStyle='rgba(30,40,80,.85)';g.font='italic bold 12px Georgia';g.textAlign='center';g.fillText('Marsh: search here?',q,r-rr-6);g.restore()}if(!Object.keys(found).length)return;const[q,r]=P(O.x,O.z),[q2]=P(O.x+O.R,O.z),rr=Math.abs(q2-q);g.save();g.setLineDash([6,5]);g.strokeStyle='rgba(120,20,10,.75)';g.lineWidth=2;g.beginPath();g.arc(q,r,rr,0,7);g.stroke();g.setLineDash([]);g.fillStyle='rgba(120,20,10,.85)';g.font='bold 12px Georgia';g.textAlign='center';g.fillText('Tracks',q,r+4);g.restore()}
  {const r0=SH.reset;SH.reset=()=>{r0();try{roll()}catch(e){console.warn(e)}}}
  return{clue,home,tick,draw,adopt,roll,pt:()=>pt(),out:(x,z)=>!O.on||near(x,z)>O.R*1.15,ax:()=>O.ax,az:()=>O.az,get on(){return O.on},get x(){return O.x},get z(){return O.z},get R(){return O.R},_O:O,_SP:()=>SP,_found:()=>found}})();
+// ---------------- DIALOGUE: talking to people happens in a box at the bottom of the screen, with their portrait and a name plate
+const DLG=(()=>{
+ document.body.insertAdjacentHTML('beforeend',`<div id="dlg"><div class="dl-pl"><b id="dlgN"></b><i id="dlgS"></i></div><div class="dl-bx"><p id="dlgT"></p><span class="dl-nx">▼</span></div><div class="dl-pt"><canvas id="dlgP" width="256" height="256"></canvas></div><div class="dl-ky"><span><kbd>E</kbd> Next</span><span><kbd>Esc</kbd> Close</span></div></div>`);
+ const css=document.createElement('style');css.textContent=`#dlg{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(900px,94vw);height:150px;z-index:6;display:none;font-family:Georgia,serif;pointer-events:auto;animation:dlIn .25s ease}
+ @keyframes dlIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
+ #dlg .dl-bx{position:absolute;inset:22px 150px 0 0;border-radius:6px;background:linear-gradient(180deg,#ece5d0,#dbd1b6);border:1px solid #6d5d3f;box-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 0 0 4px rgba(109,93,63,.18);padding:30px 34px 18px 34px;color:#2b241a}
+ #dlg p{margin:0;font-size:18px;line-height:1.5;min-height:56px}#dlg .dl-nx{position:absolute;right:16px;bottom:10px;color:#7a5a2a;font-size:14px;animation:dlB 1s infinite}@keyframes dlB{50%{opacity:.2;transform:translateY(3px)}}
+ #dlg .dl-pl{position:absolute;left:22px;top:0;z-index:2;padding:7px 22px 7px 16px;background:linear-gradient(90deg,#3d4a35,#55654a);color:#f3ecd6;border-radius:4px 14px 14px 4px;border:1px solid #2a3324;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+ #dlg .dl-pl b{font:700 17px Georgia,serif;letter-spacing:.02em}#dlg .dl-pl i{font:italic 12px Georgia,serif;opacity:.75;margin-left:10px}
+ #dlg .dl-pt{position:absolute;right:0;bottom:0;width:170px;height:170px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#46523e,#1b2118);border:3px solid #6d5d3f;box-shadow:0 10px 30px rgba(0,0,0,.55)}#dlg canvas{position:static!important;inset:auto!important;width:100%!important;height:100%!important;display:block;transform:none!important;z-index:auto!important}
+ #dlg .dl-ky{position:absolute;right:180px;top:0;display:flex;gap:14px;font:600 12px system-ui;color:#e8eedd;text-shadow:0 1px 3px #000}#dlg kbd{display:inline-block;min-width:16px;padding:1px 6px;margin-right:4px;border-radius:4px;background:#2a332b;border:1px solid #4a5a48;font:700 11px system-ui;text-align:center}
+ body.dlg-on #prompt{visibility:hidden}
+ @media (max-width:700px){#dlg{height:auto;bottom:86px}#dlg .dl-bx{position:relative;inset:auto;margin-top:22px;margin-right:0}#dlg .dl-pt{display:none}#dlg .dl-ky{right:0}}`;document.head.appendChild(css);
+ let open=false,pages=[],pi=0,shown=0,cb=null,tmr=0;const $d=id=>document.getElementById(id);
+ function split(t){const s=String(t).match(/[^.!?…]+[.!?…]+["”’]*\s*|[^.!?…]+$/g)||[t],o=[];let c='';for(const x of s){if((c+x).length>190&&c){o.push(c.trim());c=''}c+=x}if(c.trim())o.push(c.trim());return o}
+ function show(){const t=pages[pi]||'';shown=0;$d('dlgT').textContent='';$d('dlg').querySelector('.dl-nx').style.visibility='hidden';clearInterval(tmr);
+  tmr=setInterval(()=>{shown=Math.min(t.length,shown+2);$d('dlgT').textContent=t.slice(0,shown);if(shown>=t.length){clearInterval(tmr);$d('dlg').querySelector('.dl-nx').style.visibility='visible'}else if(shown%6===0){try{if(AC){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=340+Math.random()*80;g.gain.setValueAtTime(.025,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0005,AC.currentTime+.05);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.06)}}catch(e){}}},18)}
+ function next(){const t=pages[pi]||'';if(shown<t.length){clearInterval(tmr);shown=t.length;$d('dlgT').textContent=t;$d('dlg').querySelector('.dl-nx').style.visibility='visible';return}pi++;if(pi>=pages.length)close(true);else show()}
+ function close(fin){if(!open)return;open=false;clearInterval(tmr);$d('dlg').style.display='none';document.body.classList.remove('dlg-on');const f=cb;cb=null;if(fin&&f)setTimeout(f,0)}
+ // portrait: a snapshot of the person's own model, head and shoulders
+ let PR=null;function portrait(obj){const cv=$d('dlgP'),g=cv.getContext('2d');g.clearRect(0,0,256,256);if(!obj)return;try{if(!PR){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.75;
+    const sc=new T.Scene();sc.add(new T.HemisphereLight(0xdfe8d8,0x2a2418,.55));const k=new T.DirectionalLight(0xfff0dd,1.2);k.position.set(1.5,2.5,3);sc.add(k);const rim=new T.DirectionalLight(0x9ab8ff,.8);rim.position.set(-2,2,-2);sc.add(rim);PR={r,sc,cm:new T.PerspectiveCamera(28,1,.05,20)}}
+   const fig=obj.clone(true);fig.position.set(0,0,0);fig.rotation.set(0,0,0);fig.scale.set(1,1,1);fig.visible=true;PR.sc.add(fig);fig.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(fig),top=bb.max.y,cx=(bb.min.x+bb.max.x)/2;
+   PR.cm.position.set(cx+.12,top-.2,1.55);PR.cm.lookAt(cx,top-.24,0);PR.r.render(PR.sc,PR.cm);PR.sc.remove(fig);g.drawImage(PR.r.domElement,0,0)}catch(e){}}
+ function say(name,sub,text,done,who){pages=split(text);pi=0;cb=done||null;open=true;$d('dlgN').textContent=name;$d('dlgS').textContent=sub||'';$d('dlg').style.display='block';document.body.classList.add('dlg-on');portrait(who);show()}
+ addEventListener('keydown',e=>{if(!open)return;if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){if(!e.repeat)next();e.preventDefault();e.stopImmediatePropagation()}else if(e.code==='Escape'){close(false);e.stopImmediatePropagation()}},true);
+ $d('dlg').addEventListener('click',e=>{e.stopPropagation();next()});
+ return{say,close,next,isOpen:()=>open,_page:()=>[pi,pages.length]}})();
+
 // ---------------- GUIDE: an objective compass with a waypoint, step-by-step tips for new players, and a controls card on [?]
 const GUIDE=(()=>{
  const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
