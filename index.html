@@ -1819,7 +1819,7 @@ document.body.insertAdjacentHTML('beforeend',`<div id="obj" style="position:fixe
   <ol class="ts-mis"><li>Photograph the creature &mdash; score 60 or more</li><li>Bring the film back to Dr. Marsh at the parking lot. If something gets you first, every photo you haven&rsquo;t brought back is lost</li><li>Then do the night&rsquo;s job for Dr. Marsh &mdash; recover her missing partner&rsquo;s camera, climb the radio tower to fix the transmitter, or record the screaming in the woods &mdash; and get back to her</li><li>Then get to your truck and drive out through the gate at the lot entrance. The night doesn&rsquo;t end until you leave</li></ol><p class="ts-note">Every night is different: fog, thunderstorms, a blood moon, dying batteries, a dead truck&hellip; Your secured photos fill the Field Journal (press J). Document every creature. You have three lives.</p>
   <div class="ts-h" style="margin-top:22px">Controls</div>
   <div class="ts-keys"><span class="pro-k">W A S D</span><span>Move</span><span class="pro-k">Shift &middot; Space &middot; C</span><span>Run &middot; jump &middot; crouch</span><span class="pro-k">E</span><span>Open doors &middot; pick up</span><span class="pro-k">1&ndash;5 &middot; Wheel</span><span>Switch item</span><span class="pro-k">Right-click</span><span>Raise camera &middot; aim &middot; map</span><span class="pro-k">Left-click</span><span>Photo &middot; fire &middot; flashlight</span><span class="pro-k">R &middot; G</span><span>Reload &middot; photos taken tonight</span><span class="pro-k">J</span><span>Field Journal</span><span class="pro-k">Q</span><span>Throw a flare</span><span class="pro-k">T</span><span>Talk (multiplayer)</span><span class="pro-k">H &middot; U &middot; X</span><span>Air horn &middot; headlamp &middot; drop a glow stick (shop gear)</span></div></section>
- <section class="ts-sec" data-sec="acct"><div class="ts-h">Account</div><p class="ts-note">Save your progress to an account so it follows you to any device, and climb the leaderboard.</p><div id="accBox"></div></section>  <section class="ts-sec" data-sec="outfit"><div class="ts-h">Loadout</div><p class="ts-note">Pick an outfit to see it on your character. Drag to turn around. Some are free; others are sold at the shop in the parking lot or earned in the Field Journal. Other players see what you wear.</p><div class="ld"><div class="ld-l"><div id="ldPrev"><span class="ld-hint">⟲ drag to turn</span></div><div id="ldInfo"></div></div><div id="fitPick"></div></div></section>  <section class="ts-sec" data-sec="settings"><div class="ts-h">Settings</div>
+ <section class="ts-sec" data-sec="acct"><div class="ts-h">Account</div><p class="ts-note">Save your progress to an account so it follows you to any device, and climb the leaderboard.</p><div id="accBox"></div></section>  <section class="ts-sec" data-sec="outfit"><div class="ts-h">Loadout</div><p class="ts-note">Pick an outfit to see it on your character. Drag to turn around. Some are free; others are sold at the shop in the parking lot or earned in the Field Journal. Other players see what you wear.</p><div class="ld-tabs" id="ldTabs"><button data-p="all">Full outfit</button><button data-p="hat">🧢 Hat</button><button data-p="top">🧥 Shirt</button><button data-p="legs">👖 Legs</button></div><div class="ld"><div class="ld-l"><div id="ldPrev"><span class="ld-hint">⟲ drag to turn</span></div><div id="ldInfo"></div></div><div id="fitPick"></div></div></section>  <section class="ts-sec" data-sec="settings"><div class="ts-h">Settings</div>
   <label class="ts-set"><span>Master volume</span><input id="volS" type="range" min="0" max="100" value="80"></label>
   <label class="ts-set"><span>Look sensitivity</span><input id="senS" type="range" min="40" max="200" value="100"></label>
   <div class="ts-set"><span>Graphics quality</span><button id="gfxS" class="ts-pill">Graphics: High</button></div></section>
@@ -7206,6 +7206,7 @@ const SKIN=(function(){
   {id:'legend',n:'Night Watch Legend',d:'Earned by documenting 10 creatures. Black and gold.',docN:10,c:[0x141416,0xb08a2a,0x1c1c1e,0x121214,0xb08a2a,0x141416,0xb08a2a,0x1a1612]}];
  const BASE=[0x434b35,0x353c2a,0x4a4338,0x3b352c,0x8a8578,0x3a4030,0x2c3124,0x5b3c23];
  let own=LS('bnwSkins',[]),cur=LS('bnwSkin','ranger');if(!L.find(s=>s.id===cur))cur='ranger';
+ let mix=LS('bnwMix',null),part='all';
  const def=id=>L.find(s=>s.id===id)||L[0];
  const has=s=>!!(s.free||own.includes(s.id)||(s.doc&&JRN.isDoc(s.doc))||(s.docN&&JRN.docCount()>=s.docN));
  const why=s=>s.free?'Free':s.buy?(own.includes(s.id)?'Owned':'$'+s.buy+' at the shop'):s.doc?'Document '+((JRN.D.find(d=>d[0]===s.doc)||[])[1]||'?')+' to unlock':'Document '+s.docN+' creatures to unlock';
@@ -7220,8 +7221,15 @@ const SKIN=(function(){
   rig.holder.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;const m=o.material,i=BASE.indexOf(m.color.getHex());if(i<0)return;
    if(head.has(m)){if(!M.has(m)){M.set(m,{i,m,head:1});SKH.set(m,m.color.getHex())}return}
    let e=[...M.values()].find(v=>v.src===m);if(!e){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;e={i,m:c,src:m};M.set(c,e);SKB.set(c,m)}o.material=e.m});return M}
- function apply(id){const s=def(id);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}}
- function wear(id){const s=def(id);if(!has(s))return false;cur=id;SV('bnwSkin',id);apply(id);render();return true}
+ // the pieces: the shirt is the jacket, its trim and the shirt under it (and the jacket's pattern); the legs are the trousers and the boots
+ function parts(){const ok=id=>{const s=L.find(q=>q.id===id);return s&&has(s)?id:cur};if(!mix||typeof mix!=='object')return{hat:cur,top:cur,legs:cur};return{hat:ok(mix.hat),top:ok(mix.top),legs:ok(mix.legs)}}
+ function look(P){const h=def(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat}}
+ function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}}
+ function wear(id,pc){const s=def(id);if(!has(s))return false;pc=pc||'all';
+  if(pc==='all'){cur=id;mix=null}else{const P=parts();P[pc]=id;if(P.hat===P.top&&P.top===P.legs){cur=P.hat;mix=null}else mix=P}
+  SV('bnwSkin',cur);SV('bnwMix',mix);apply(parts());render();return true}
+ // what other players and your body are sent: one outfit id, or "shirt,legs,hat"
+ function code(){const P=parts();return P.hat===P.top&&P.top===P.legs?P.top:P.top+','+P.legs+','+P.hat}
  function buy(id){const s=def(id);if(!s.buy||own.includes(id))return false;if(SHOP.cash()<s.buy)return false;SHOP.pay(-s.buy);own.push(id);SV('bnwSkins',own);wear(id);return true}
  // a small drawing of the outfit
  const hx=n=>'#'+n.toString(16).padStart(6,'0');
@@ -7240,24 +7248,28 @@ const SKIN=(function(){
   cv.onpointerdown=e=>{P.drag=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};cv.onpointermove=e=>{if(P.drag==null)return;P.yaw+=(e.clientX-P.drag)*.012;P.drag=e.clientX};cv.onpointerup=cv.onpointercancel=()=>{P.drag=null;cv.style.cursor='grab';P.idle=performance.now()};
   const loop=()=>{if(PV!==P)return;P.raf=requestAnimationFrame(loop);const n=performance.now(),dt=Math.min(.05,(n-P.lt)/1000);P.lt=n;if(P.drag==null&&n-(P.idle||0)>1500)P.yaw+=dt*.45;fig.rotation.y=P.yaw;fig.position.y=.006*Math.sin(n*.0016);
    const W=box.clientWidth,H=box.clientHeight;if(W&&H&&(W!==P.w||H!==P.h)){P.w=W;P.h=H;r.setSize(W,H);cm.aspect=W/H;cm.updateProjectionMatrix()}r.render(sc,cm)};loop()}
- function pvStop(){const P=PV;if(!P)return;PV=null;cancelAnimationFrame(P.raf);for(const[m,c,d]of P.hm){m.colorWrite=c;m.depthWrite=d}try{P.r.dispose();P.r.forceContextLoss&&P.r.forceContextLoss()}catch(e){}P.r.domElement.remove();sel=null;apply(cur);render()}
+ function pvStop(){const P=PV;if(!P)return;PV=null;cancelAnimationFrame(P.raf);for(const[m,c,d]of P.hm){m.colorWrite=c;m.depthWrite=d}try{P.r.dispose();P.r.forceContextLoss&&P.r.forceContextLoss()}catch(e){}P.r.domElement.remove();sel=null;apply(parts());render()}
  setInterval(()=>{const pane=document.getElementById('tsPane'),on=!started&&!!document.querySelector('#tsPane.open .ts-sec.on[data-sec="outfit"]');if(pane)pane.classList.toggle('wide',on);if(on&&!PV)pvStart();else if(!on&&PV)pvStop()},200);
- function render(){const el=document.getElementById('fitPick');if(!el)return;el.innerHTML='';for(const s of L){const ok=has(s),b=document.createElement('button');b.className='fit-opt';b.setAttribute('aria-pressed',s.id===(sel||cur));if(!ok)b.classList.add('locked');
-   b.innerHTML=`<span class="fit-art">${svg(s,56)}</span><b>${s.n}</b><i>${s.d}</i><em>${s.id===cur?'Wearing':ok?(s.free?'Free':'Unlocked'):why(s)}</em>`;b.onclick=()=>{sel=s.id;if(has(s))wear(s.id);else{apply(s.id);render()}};el.appendChild(b)}info()}
- function info(){const el=document.getElementById('ldInfo');if(!el)return;const s=def(sel||cur),ok=has(s);el.innerHTML=`<b>${s.n}</b><i>${s.d}</i><em class="${ok?'':'lk'}">${s.id===cur?'✓ Wearing':ok?'Unlocked':'🔒 '+why(s)}</em>`}
+ function render(){const el=document.getElementById('fitPick');if(!el)return;el.innerHTML='';for(const s of L){const ok=has(s),b=document.createElement('button');b.className='fit-opt';const P=parts(),mine=part==='all'?(!mix&&s.id===cur):P[part]===s.id;b.setAttribute('aria-pressed',sel?s.id===sel:mine);const art=part==='all'?s:look(Object.assign({},P,{[part]:s.id}));if(!ok)b.classList.add('locked');
+   const PN={hat:'hat',top:'shirt',legs:'legs'}[part];b.innerHTML=`<span class="fit-art">${svg(art,56)}</span><b>${s.n}${PN?' '+PN:''}</b><i>${part==='all'?s.d:'The '+PN+' from the '+s.n+' outfit.'}</i><em>${mine?'Wearing':ok?(s.free?'Free':'Unlocked'):why(s)}</em>`;b.onclick=()=>{if(has(s)){sel=null;wear(s.id,part)}else{sel=s.id;apply(part==='all'?s.id:Object.assign(parts(),{[part]:s.id}));render()}};el.appendChild(b)}info()}
+ function info(){const el=document.getElementById('ldInfo');if(!el)return;const P=parts();
+  document.querySelectorAll('#ldTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.p===part);b.onclick=()=>{part=b.dataset.p;if(sel){sel=null;apply(parts())}render()}});
+  if(sel){const s=def(sel);el.innerHTML=`<b>${s.n}${part==='all'?'':' — '+{hat:'hat',top:'shirt',legs:'legs'}[part]}</b><i>${s.d}</i><em class="lk">🔒 ${why(s)}</em>`;return}
+  const same=P.hat===P.top&&P.top===P.legs;el.innerHTML=same?`<b>${def(P.top).n}</b><i>${def(P.top).d}</i><em>✓ Wearing</em>`:`<b>Custom look</b><i>🧢 Hat: ${def(P.hat).n}<br>🧥 Shirt: ${def(P.top).n}<br>👖 Legs: ${def(P.legs).n}</i><em>✓ Wearing</em>`}
  const css=document.createElement('style');css.textContent=`#fitPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.fit-opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto 1fr auto;column-gap:12px;padding:10px;border:1px solid rgba(216,230,200,.13);border-radius:10px;background:rgba(20,26,20,.55)}
  .fit-opt:hover{border-color:rgba(216,230,200,.35)}.fit-opt[aria-pressed=true]{border-color:#c8d8a8;background:rgba(60,76,50,.5)}.fit-opt.locked{opacity:.55;cursor:default}.fit-art{grid-row:1/4;display:flex;align-items:center;justify-content:center}
  .fit-opt b{font:600 14px var(--sans,system-ui);color:#e8eedd}.fit-opt i{font:12px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:3px 0 5px}.fit-opt em{font:600 10.5px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#c8b070}
+ .ld-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}.ld-tabs button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;border:1px solid rgba(216,230,200,.2);font:600 13px var(--sans,system-ui);color:#c8d0bd;background:rgba(20,26,20,.55)}.ld-tabs button:hover{border-color:rgba(216,230,200,.45)}.ld-tabs button.on{background:#c8d8a8;color:#141a12;border-color:#c8d8a8}
  .ts-pane.wide{width:min(900px,calc(100% - 36px))}.ld{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.ld-l{flex:0 0 270px;position:sticky;top:0}.ld #fitPick{flex:1 1 300px}
  #ldPrev{position:relative;width:270px;height:390px;border-radius:12px;overflow:hidden;border:1px solid rgba(216,230,200,.16);background:radial-gradient(ellipse at 50% 38%,rgba(120,140,110,.32),rgba(14,18,14,.9) 70%)}#ldPrev canvas{display:block;position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important;z-index:0!important;transform:none!important}
  .ld-hint{z-index:1;position:absolute;left:0;right:0;bottom:8px;text-align:center;font:600 10px var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase;color:rgba(216,230,200,.45);pointer-events:none}
  #ldInfo{padding:10px 2px 0}#ldInfo b{display:block;font:600 17px var(--sans,system-ui);color:#eef3e4}#ldInfo i{display:block;font:13px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:4px 0 6px}#ldInfo em{font:600 11px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#a8d08a}#ldInfo em.lk{color:#c8b070}
  @media (max-width:700px){.ld-l{flex:1 1 100%;position:static}#ldPrev{width:100%;height:300px}}`;document.head.appendChild(css);
  // other players' avatars wear their outfit
- function paintAv(a,id,AVM){const s=def(id);if(!a.mats){a.mats={};const want={jk:AVM.jk,pt:AVM.pt,ht:AVM.ht,bt:AVM.bt};for(const k in want)a.mats[k]=want[k].clone();a.cl.traverse(o=>{if(!o.isMesh)return;for(const k in want)if(o.material===want[k])o.material=a.mats[k]})}
+ function paintAv(a,id,AVM){const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});if(!a.mats){a.mats={};const want={jk:AVM.jk,pt:AVM.pt,ht:AVM.ht,bt:AVM.bt};for(const k in want)a.mats[k]=want[k].clone();a.cl.traverse(o=>{if(!o.isMesh)return;for(const k in want)if(o.material===want[k])o.material=a.mats[k]})}
   a.mats.jk.color.setHex(s.c[0]);a.mats.pt.color.setHex(s.c[2]);a.mats.ht.color.setHex(s.c[5]);a.mats.bt.color.setHex(s.c[7])}
- setTimeout(()=>{apply(cur);render()},0);
- return{_load:()=>{own=LS('bnwSkins',[]);cur=LS('bnwSkin','ranger');if(!L.find(s=>s.id===cur))cur='ranger';try{apply(cur)}catch(e){}try{render()}catch(e){}},L,def,has,why,svg,wear,buy,apply,render,paintAv,cur:()=>cur,owned:id=>own.includes(id)}})();
+ setTimeout(()=>{apply(parts());render()},0);
+ return{_load:()=>{own=LS('bnwSkins',[]);cur=LS('bnwSkin','ranger');mix=LS('bnwMix',null);if(!L.find(s=>s.id===cur))cur='ranger';try{apply(parts())}catch(e){}try{render()}catch(e){}},code,parts,L,def,has,why,svg,wear,buy,apply,render,paintAv,cur:()=>cur,owned:id=>own.includes(id)}})();
 // ================= ACCOUNTS =================
 // Game accounts live inside the player's Claude sign-in. Each Claude user can keep several game accounts
 // (siblings sharing a computer, say), each with its own username and password. Passwords are salted and
@@ -7265,7 +7277,7 @@ const SKIN=(function(){
 // An account's progress (money, trucks, gadgets, outfits, journal, nights, stats) is saved to the cloud and
 // follows the player to any device. Each account also has a public profile card, which feeds the leaderboard.
 const ACC=(function(){
- const SYNC=['bnwCash','bnwOwn','bnwJournal','bnwNights','bnwStats','bnwSkins','bnwSkin','bnwLastMis','bnwEarned','bnwBest','bnwStreak','bnwDay'];
+ const SYNC=['bnwCash','bnwOwn','bnwJournal','bnwNights','bnwStats','bnwSkins','bnwSkin','bnwMix','bnwLastMis','bnwEarned','bnwBest','bnwStreak','bnwDay'];
  const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  let db=null,uid=null,state='wait',accs={},me=null,profs=[],dirty=false,lastSave=0,saving=false,lastCash=null,unsub=null,board='xp',msg='';
  const RANKS=[[0,'Greenhorn'],[150,'Trail Walker'],[400,'Tracker'],[900,'Field Researcher'],[1800,'Cryptid Hunter'],[3200,'Night Stalker'],[5200,'Monster Chaser'],[8000,'Legend of the Woods']];
@@ -8214,7 +8226,7 @@ const MP=(function(){
   const vis=!(MAN&&MAN.on);for(const c of CORPSE){c.a.cl.visible=vis;if(vis)poseCorpse(c,dt)}
   // your own body stays where you fell too
   if(started&&pl.dead&&!myD&&!SPEC.on)myD={x:pl.x,y:pl.y,z:pl.z,yw:wyaw,dd:myDD,n:cNight};
-  if(myD&&!pl.dead){if(myD.n===cNight&&!(MAN&&MAN.on))corpse(myD.x,myD.y,myD.z,myD.yw,SKIN.cur(),myD.dd,false);myD=null;myDD=null}}
+  if(myD&&!pl.dead){if(myD.n===cNight&&!(MAN&&MAN.on))corpse(myD.x,myD.y,myD.z,myD.yw,SKIN.code(),myD.dd,false);myD=null;myDD=null}}
  function shotBy(a,sh){if(pl.dead||!started||ended||SPEC.on)return;const l=Math.hypot(+sh.d[0],+sh.d[2])||1;myDD=[+sh.d[0]/l,+sh.d[2]/l];killPlayer(true);$('dtx').textContent=G.lives>0?'SHOT BY '+String(a.name||'ANOTHER PLAYER').toUpperCase():'GAME OVER';toast('🩸 '+(a.name||'Another player')+' shot you.')}
  let shH=null;function shotHit(w,d,k){if(!inSrv)return;shH={w:String(w).slice(0,12),d:Math.round(d*10)/10,k:k?1:0}}
  // the creature turns on whoever shoots it: the player running it hands it to the shooter, whose machine then runs it hunting them
@@ -8258,7 +8270,7 @@ const MP=(function(){
    PKL.setNet(occ,bt,mx,tk,meP)}
   if(MAN.on){let k=0,i=0;for(const p of srv.peers()){if(p.sameTab)continue;const q=p.presence&&p.presence.mn;if(q&&isFinite(q.k)){k|=q.k;if(q.i)i=1}}MAN.netState(k,i)}
   ownership();if(!OWN.me&&started)applyReplica(dt);handoff(dt);avTick(dt,t);try{FIRE.remote(fires())}catch(e){}
-  if(n-lastSend>1000/HZ){lastSend=n;const r=v=>Math.round(v*100)/100,P={nm:myNick||null,p:[r(pl.x),r(pl.y),r(pl.z)],y:r(wyaw),w:r(wp),f:flOn&&slot===1?1:0,d:pl.dead||ended?1:0,sp:SPEC.on?1:0,sh:{n:shN,o:shO,d:shD,h:shH,k:shK},dz:pl.dead?1:0,h:pl.dead||!inv[slot]?'':slot===0?'c':slot===1?'f':slot===2?'m':slot===3?'g:'+(()=>{try{return WEAP.id()}catch(e){return'rifle'}})():slot===4?(FIRE.lit()?'t1':'t0'):'',dd:pl.dead&&myDD?myDD.map(v=>Math.round(v*100)/100):null,fz:(()=>{try{const r1=v=>Math.round(v*10)/10;return FIRE.mine().slice(0,6).map(z=>z.map(r1))}catch(e){return null}})(),sk:SKIN.cur()};
+  if(n-lastSend>1000/HZ){lastSend=n;const r=v=>Math.round(v*100)/100,P={nm:myNick||null,p:[r(pl.x),r(pl.y),r(pl.z)],y:r(wyaw),w:r(wp),f:flOn&&slot===1?1:0,d:pl.dead||ended?1:0,sp:SPEC.on?1:0,sh:{n:shN,o:shO,d:shD,h:shH,k:shK},dz:pl.dead?1:0,h:pl.dead||!inv[slot]?'':slot===0?'c':slot===1?'f':slot===2?'m':slot===3?'g:'+(()=>{try{return WEAP.id()}catch(e){return'rifle'}})():slot===4?(FIRE.lit()?'t1':'t0'):'',dd:pl.dead&&myDD?myDD.map(v=>Math.round(v*100)/100):null,fz:(()=>{try{const r1=v=>Math.round(v*10)/10;return FIRE.mine().slice(0,6).map(z=>z.map(r1))}catch(e){return null}})(),sk:SKIN.code()};
    P.vc=talking?voicePacket():null;if(!talking)acc.length=0;
    if(txT){P.tx={q:txQ,t:txT}}
    {const q=PKL.net();P.seat=q.seat;P.sy=q.sy;P.tr=q.tr}
