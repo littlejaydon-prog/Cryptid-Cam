@@ -7064,7 +7064,9 @@ const QST=(function(){
   else if(st==='camsback'){line='Return to Dr. Marsh';const R=res.cl.position,tr=CAMS.reduce((a,c)=>a+c.hits,0);sub=`${tr} trigger${tr===1?'':'s'} so far · ${Math.round(Math.hypot(R.x-pl.x,R.z-pl.z))} m to the lot`}
   else{line='Drive out of Pine Hollow';const drv=PKL.driving&&PKL.driving(),T0=PKL._TS,dt0=Math.hypot(T0.x-pl.x,T0.z-pl.z),dg=Math.hypot(PKL.exit.x-(drv?T0.x:pl.x),PKL.exit.z-(drv?T0.z:pl.z));sub=EVCD?'the truck is dead — buy a jump-start at the shop':drv?`through the gate at the lot entrance · ${Math.round(dg)} m`:`get to your truck · ${Math.round(dt0)} m away`}
   const RW={report:'+$40',find:'+$200',escort:'+$200',cams:'+$60–180',camsback:'+$60–180',holt:'+$150',holtback:'+$150',tower:'+$150',towerback:'+$150',record:'+$150',recordback:'+$150',leave:'+$100'},ok=G.ph,sb=x=>`<div style="opacity:.7;font-size:.9em;margin-left:18px">${x}</div>`;
-  const main=ok?`<div style="color:#8fe08a">☑ Photograph the creature</div><div style="margin:5px 0 2px;font:700 12px system-ui;letter-spacing:.12em;color:#8fe08a">MISSION COMPLETE</div>${sb('press <b>O</b> to end the night — or stay for bonus cash')}`:`<div>☐ Photograph the creature</div>${sb(`best ${G.best}/60 — that’s all you need to finish`)}`;
+  const tk=Q.tk||ok,RM=res?res.cl.position:{x:PK[0],z:PK[1]},dm=Math.round(Math.hypot(RM.x-pl.x,RM.z-pl.z));
+  const talkL=tk?`<div style="color:#8fe08a">☑ Talk to Dr. Marsh</div>`:`<div>☐ Talk to Dr. Marsh</div>${sb(dm<4?'press <b>E</b> to talk to her':`she’s at the parking lot · ${dm} m away`)}`;
+  const main=talkL+(!tk?`<div style="opacity:.45">☐ Photograph the creature</div>`:ok?`<div style="color:#8fe08a">☑ Photograph the creature</div><div style="margin:5px 0 2px;font:700 12px system-ui;letter-spacing:.12em;color:#8fe08a">MISSION COMPLETE</div>${sb('press <b>O</b> to end the night — or stay for bonus cash')}`:`<div>☐ Photograph the creature</div>${sb(`best ${G.best}/60 — that’s all you need to finish`)}`);
   const opt=(ok&&st!=='photo'?`<div>☐ ${line} <span style="color:#ffc46a">${RW[st]||''}</span></div>${sb(sub)}`:'')+HUNT.line();
   return `<div style="font:600 11px system-ui;opacity:.75;margin-bottom:6px">${E.i} NIGHT ${EVT.night()} · ${E.n.toUpperCase()}${E.pay>1?' · '+E.pay+'× PAY':''}</div><div style="font:700 11px system-ui;letter-spacing:.14em;opacity:.8;margin-bottom:5px">MISSION</div>${main}${opt?`<div style="font:700 11px system-ui;letter-spacing:.14em;opacity:.8;margin:9px 0 5px">OPTIONAL · BONUS CASH</div>${opt}`:''}${un?`<div style="margin-top:6px;color:#ffc46a;font-size:.9em">📷 ${un} photo${un>1?'s':''} not secured — bring ${un>1?'them':'it'} back to the lot</div>`:''}<div style="margin-top:5px;color:#ff6a5a">${'♥'.repeat(lv)}<span style="opacity:.3">${'♥'.repeat(Math.max(0,3+SHOPCH-lv))}</span></div>`}
  // ---------------- the map: the search circle, Dr. Marsh, and the hikers once found
@@ -8693,8 +8695,7 @@ const GUIDE=(()=>{
  // ---- the steps of a first night
  let moved=0,lpx=null,lpz=null,camEver=false,lightEver=false,cur=-1,shown=false;
  const STEPS=[
-  ['Move with <b>W A S D</b> and look around with the <b>mouse</b>. Hold <b>Shift</b> to run.',()=>moved>8],
-  ['Follow the <b>gold marker</b> at the top of the screen to <b>Dr. Marsh</b>, then press <b>E</b> to talk to her. She knows where the creature lives.',()=>QST.talked()],
+  ['First, talk to <b>Dr. Marsh</b>. Walk over with <b>W A S D</b> (look with the <b>mouse</b>, <b>Shift</b> to run), follow the <b>gold marker</b> at the top of the screen, and press <b>E</b> next to her. She knows where the creature lives.',()=>QST.talked()||G.ph],
   ['Press <b>1</b> for your camera. <b>Right-click</b> raises it to your eye, <b>left-click</b> takes the photo.',()=>camEver],
   ['Night is coming. Press <b>L</b> (or <b>2</b>) for your flashlight.',()=>lightEver],
   ['Follow the marker to the <b>search area</b>. Look for <b>glowing tracks, fur and clawed trees</b> — they lead to the creature’s home.',()=>{try{return G.ph||Object.keys(TERR._found()).length>0||!TERR.on}catch(e){return true}}],
