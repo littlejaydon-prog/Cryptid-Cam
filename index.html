@@ -4754,13 +4754,14 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
   `float cH=sin(cP.y*260.+fbc(cP*6.)*4.)*.35+n3c(cP*90.)*.2;float cA=.75+.3*fbc(cP*7.)+.15*sin(cP.y*130.);float cR=.38;`,
   `float v=smoothstep(.86,.99,1.-abs(n3c(cP*7.)*2.-1.));float cH=v*.6+fbc(cP*14.)*.25;float cA=.85+.3*fbc(cP*4.)-.45*v;float cR=.62;`,
   `vec3 q=cP*vec3(22.,9.,22.);float r=fract(q.y+n3c(floor(q)*1.7)*.3);float cH=smoothstep(.0,.9,r)*.6+n3c(vec3(cP.x*120.,cP.y*20.,cP.z*120.))*.2;float cA=.72+.4*r+.15*(fbc(cP*3.)-.5);float cR=.8;`];
- function rMat(kind,col,o={}){const m=new T.MeshStandardMaterial({color:col,roughness:.8,metalness:o.metal||0,map:o.map||null,side:o.side||T.FrontSide,transparent:!!o.transparent,opacity:o.opacity==null?1:o.opacity,emissive:o.emissive||0});
+ let PLAIN=false;const HKP=[.9,.45,.55,.38,.62,.8].map(r=>`float cH=0.;float cA=.94+.12*(fbc(cP*1.1)-.5);float cR=${r};`);
+ function rMat(kind,col,o={}){const pl=PLAIN&&kind!==3;const m=new T.MeshStandardMaterial({color:col,roughness:.8,metalness:o.metal||0,map:o.map||null,side:o.side||T.FrontSide,transparent:!!o.transparent,opacity:o.opacity==null?1:o.opacity,emissive:o.emissive||0});
   if(m.color.convertSRGBToLinear)m.color.convertSRGBToLinear();m.extensions={derivatives:true};const sc=o.sc||1,bs=o.bs==null?.02:o.bs,wet=o.wet||0;
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCP=position;');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;\n'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\nvec3 cP=vCP*'+sc.toFixed(3)+';'+HK[kind]+'diffuseColor.rgb*=cA;')
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;\n'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\nvec3 cP=vCP*'+sc.toFixed(3)+';'+(pl?HKP[kind]:HK[kind])+'diffuseColor.rgb*=cA;')
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(cR,.12,'+wet.toFixed(3)+'*smoothstep(.45,.7,fbc(cP*1.5+9.)));')
     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);float hx=dFdx(cH)*'+bs.toFixed(4)+'*7.,hy=dFdy(cH)*'+bs.toFixed(4)+'*7.;vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-gr);}')};
-  m.customProgramCacheKey=()=>'cr2k'+kind+'_'+sc+'_'+bs+'_'+wet;m.userData.crk=kind;return m}
+  m.customProgramCacheKey=()=>'cr2k'+kind+(pl?'p':'')+'_'+sc+'_'+bs+'_'+wet;m.userData.crk=kind;return m}
  const G=(par,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);par.add(g);return g};
  const M=(par,m,fn,cast=true)=>{const k=KB();fn(k);const o=new T.Mesh(k.geo(),m);o.castShadow=cast;o.receiveShadow=true;par.add(o);return o};
  // glowing eye with a pupil: slit 'v' (vertical), 'h' (goat), 'r' (round), or none
@@ -5065,6 +5066,15 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
    const an=G(kn,0,-.44,0);const ck=KB();M(an,skD,k=>{k.at(mT(0,0,.05),()=>k.add(K.sph(.03,.018,.09,8,6)));digits(k,[0,-.01,.11],[0,-.2,1],[1,0,0],{n:5,len:.07,fr:.006,c:.4,claw:.025,ck,w:.026})});an.add(new T.Mesh(ck.geo(),nail));
    hip.rotation.set(-1.2,0,s*.5);kn.rotation.x=1.7;an.rotation.x=-.5;o.legs.push({hip,knee:kn,ank:an,ft:an,s,front:false})}
   o.H=.58;return o};
+ // Goatman, Lizard Man, Not-Deer, Jersey Devil and Thunderbird: smooth single-colour skin, and every joint sealed with a ball
+ // of the same skin so limbs, neck and tail stay joined to the body however the rig bends
+ function seal(o){const body=[0,1,2,4,5],first=g=>{let m=null;g.traverse(c=>{if(!m&&c.isMesh&&c.material&&c.material.userData.crk!=null&&body.includes(c.material.userData.crk))m=c.material});return m};
+  const main=first(o.pel)||first(o.tor);if(main){const mk=main.userData.crk,seen=new Set([main]);o.R.traverse(c=>{const m=c.isMesh&&c.material;if(!m||seen.has(m)||m.userData.crk==null)return;seen.add(m);const k=m.userData.crk;if([0,2,4,5].includes(k)||k===mk)m.color.lerp(main.color,k===4?.6:.8)})}
+  const J=new Set();for(const L of o.legs)[L.hip,L.knee,L.ank,L.ft].forEach(g=>g&&J.add(g));for(const A of o.arms)[A.sh,A.el,A.hn].forEach(g=>g&&J.add(g));for(const W of o.wings)[W.w,W.arm,W.hand].forEach(g=>g&&J.add(g));[o.neck,o.head].forEach(g=>g&&J.add(g));for(const t of o.tail)J.add(t);
+  const V3=new T.Vector3(),near=(g,pt)=>{let r=1e9,m=null;for(const c of g.children){if(!c.isMesh||!c.material||!body.includes(c.material.userData.crk))continue;const P=c.geometry.attributes.position;c.updateMatrix();for(let i=0;i<P.count;i++){V3.fromBufferAttribute(P,i).applyMatrix4(c.matrix);const d=V3.distanceTo(pt);if(d<r){r=d;m=c.material}}}return{r,m}};
+  for(const g of J){const a=near(g,new T.Vector3()),b=g.parent?near(g.parent,g.position):{r:1e9};const ra=a.r<.3?a.r:0,rb=b.r<.3?b.r:0;let r=ra||rb;if(ra&&rb>ra)r=Math.min(rb,ra*1.4);const m=a.m||b.m;if(!m||r<.008)continue;
+   const ball=new T.Mesh(new T.SphereGeometry(r*1.04,16,12),m);ball.castShadow=true;ball.receiveShadow=true;ball.userData.seal=1;g.add(ball)}}
+ for(const k of['gm','lz','nd','jd','tb']){const f=B[k];B[k]=function(){PLAIN=true;try{const o=f.apply(this,arguments);seal(o);return o}finally{PLAIN=false}}}
  return B})();
  // ---------------- profiles
  const P={gm:{name:'Goatman',gait:'biped',walk:1.9,run:8.6,freeze:true,charge:17,scream:[320,1.8,.18],sc:1.08,k:1.6},
