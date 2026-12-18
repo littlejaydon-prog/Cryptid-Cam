@@ -4755,7 +4755,7 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
   `float v=smoothstep(.86,.99,1.-abs(n3c(cP*7.)*2.-1.));float cH=v*.6+fbc(cP*14.)*.25;float cA=.85+.3*fbc(cP*4.)-.45*v;float cR=.62;`,
   `vec3 q=cP*vec3(22.,9.,22.);float r=fract(q.y+n3c(floor(q)*1.7)*.3);float cH=smoothstep(.0,.9,r)*.6+n3c(vec3(cP.x*120.,cP.y*20.,cP.z*120.))*.2;float cA=.72+.4*r+.15*(fbc(cP*3.)-.5);float cR=.8;`];
  let PLAIN=false;const HKP=[.9,.45,.55,.38,.62,.8].map(r=>`float cH=0.;float cA=.94+.12*(fbc(cP*1.1)-.5);float cR=${r};`);
- function rMat(kind,col,o={}){const pl=PLAIN&&kind!==3;const m=new T.MeshStandardMaterial({color:col,roughness:.8,metalness:o.metal||0,map:o.map||null,side:o.side||T.FrontSide,transparent:!!o.transparent,opacity:o.opacity==null?1:o.opacity,emissive:o.emissive||0});
+ function rMat(kind,col,o={}){const pl=(PLAIN&&kind!==3)||!!o.pl;const m=new T.MeshStandardMaterial({color:col,roughness:.8,metalness:o.metal||0,map:o.map||null,side:o.side||T.FrontSide,transparent:!!o.transparent,opacity:o.opacity==null?1:o.opacity,emissive:o.emissive||0});
   if(m.color.convertSRGBToLinear)m.color.convertSRGBToLinear();m.extensions={derivatives:true};const sc=o.sc||1,bs=o.bs==null?.02:o.bs,wet=o.wet||0;
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCP=position;');
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;\n'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\nvec3 cP=vCP*'+sc.toFixed(3)+';'+(pl?HKP[kind]:HK[kind])+'diffuseColor.rgb*=cA;')
@@ -4777,10 +4777,14 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
  const B={};
  // ======================= GOATMAN: a towering man with a goat's head, legs and hooves, carrying a rusted axe
  B.gm=function(){const o={glow:[],eyeM:[],legs:[],arms:[],wings:[],tail:[]},R=new T.Group();o.R=R;
-  const fur=rMat(0,0x3a2f25,{sc:1}),furD=rMat(0,0x241d17,{sc:1}),skin=rMat(2,0x5a463a,{sc:1,bs:.015}),horn=rMat(3,0x4a4034,{sc:1,bs:.03}),hoof=rMat(3,0x161210,{bs:.01}),nail=rMat(3,0x1e1814),nose=rMat(2,0x1a1412,{wet:.8}),
-   wood=rMat(0,0x4a3524,{sc:.6}),iron=rMat(2,0x4a3a30,{metal:.6,sc:2}),tooth=rMat(3,0xb8a882);
+  o.blend=.45;const fur=rMat(0,0x1e1b19,{sc:1}),furD=rMat(0,0x151311,{sc:1}),skin=rMat(2,0x4a4643,{sc:1,bs:.015}),horn=rMat(3,0x1c1916,{sc:1,bs:.03,pl:1}),hoof=rMat(3,0x121010,{bs:.01}),nail=rMat(3,0x1e1814),nose=rMat(2,0x1a1412,{wet:.8}),
+   wood=rMat(3,0x3a2a1e,{sc:.6,pl:1}),iron=rMat(3,0x5e5c5a,{metal:.7,sc:2,pl:1}),tooth=rMat(3,0xb8a882);
   const pel=G(R,0,1.18,0);o.pel=pel;M(pel,fur,k=>k.add(K.sph(.21,.16,.16,18,12)));
+  M(pel,fur,k=>{for(let i=0;i<70;i++){const a=Math.random()*TAU,y=.04-Math.random()*.1;furTuft(k,[Math.sin(a)*.2,y,Math.cos(a)*.16],[Math.sin(a)*.35,-1,Math.cos(a)*.35],.3+Math.random()*.16,.035,3)}});
   const tor=G(pel,0,.06,0);o.tor=tor;
+  M(tor,fur,k=>{for(let i=0;i<46;i++){const a=PI*.2+Math.random()*PI*1.6,y=.46+Math.random()*.18;furTuft(k,[Math.sin(a)*.25,y,Math.cos(a)*.17],[Math.sin(a)*.6,-.7,Math.cos(a)*.6],.14+Math.random()*.1,.03,3)}
+   for(let i=0;i<18;i++)furTuft(k,[(Math.random()-.5)*.14,.3+Math.random()*.25,.17],[0,-.8,.5],.05,.012,3);
+   for(let i=0;i<20;i++)furTuft(k,[(Math.random()-.5)*.26,.05+Math.random()*.15,(Math.random()-.5)*.3],[0,-1,0],.1,.02,3)});
   // a heavily muscled human torso: pectorals, abdominals, lats; matted hair over the shoulders and down the spine
   M(tor,skin,k=>k.add(K.grid(36,30,(u,v)=>{const a=u*TAU,y=v*.64,pr=[[0,.17,.13],[.18,.2,.15],[.34,.26,.18],[.5,.31,.19],[.6,.24,.15],[.64,.1,.08]];let i=0;while(i<pr.length-2&&y>pr[i+1][0])i++;const t=ss(0,1,(y-pr[i][0])/(pr[i+1][0]-pr[i][0]));let rx=lerp(pr[i][1],pr[i+1][1],t),rz=lerp(pr[i][2],pr[i+1][2],t);
    const fr=Math.cos(a),sd=Math.sin(a);let z=Math.cos(a)*rz,x=Math.sin(a)*rx;if(fr>0){z+=.035*Math.exp(-Math.pow((y-.44)/.07,2))*Math.pow(Math.abs(sd)<.6?1-Math.abs(Math.abs(sd)-.3)/.3:0,1)*fr;z+=y<.36?.012*fr*Math.max(0,Math.sin(y*40))*(Math.abs(sd)<.35?1:0):0;z-=.012*Math.exp(-sd*sd/.003)*(y<.4?1:0)}
@@ -4791,25 +4795,27 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
   // the goat head: long muzzle, flat brow, horizontal-pupilled amber eyes, drooping ears, heavy ridged horns, beard
   const hd=G(nk,0,.24,.1);o.head=hd;
   M(hd,fur,k=>k.add(blob(.1,.12,.11,d=>{let m=1;m+=.95*gsa(d,vn([0,-.32,.95]),.42,.36)*(d[2]>-.1?1:0);m-=.12*gss(d,vn([0,.55,.8]),.3);for(const s of[-1,1]){m+=.12*gss(d,vn([s*.62,.25,.7]),.2);m-=.1*gss(d,vn([s*.5,-.4,.75]),.2)}if(d[1]<-.2&&d[2]>.3)m*=1-.15*(-d[1]-.2);return m},34,26)));
-  M(hd,nose,k=>k.at(mT(0,-.07,.255),()=>k.add(K.sph(.042,.028,.03,12,8))));
-  for(const s of[-1,1])eye(o,hd,[s*.085,.035,.09],.017,0xc88a18,'h',.05);
+  M(hd,nose,k=>k.at(mT(0,-.075,.215),()=>k.add(K.sph(.036,.026,.03,12,8))));
+  for(const s of[-1,1])eye(o,hd,[s*.085,.035,.09],.017,0xd8cfa0,'h',.04);
   for(const s of[-1,1]){M(hd,fur,k=>k.at(mC(mT(s*.095,.06,-.02),mRz(-s*1.15),mRx(.25)),()=>k.add(K.grid(10,6,(u,v)=>{const L=.16,w=.045*Math.sin(u*PI)*(1-.3*v);return[(u-.5)*w*2.6,v*L,.012*Math.sin(u*PI)]},{}))));
-   M(hd,horn,k=>{const P=[];for(let i=0;i<=16;i++){const t=i/16,a=t*3.4;P.push([s*(.05+.1*t+.05*Math.sin(a)),.1+.1*Math.sin(a*.9)+.05*t,-.02-.2*t-.06*Math.sin(a*.5)])}k.add(K.tube(crv(P,40),(t,an)=>(.042*(1-t*.85)+.003)*(1+.07*Math.sin(t*90)),12))})}
-  M(hd,furD,k=>{for(let i=0;i<14;i++){const x=(Math.random()-.5)*.06,b=[x,-.11,.18+Math.random()*.06];k.add(K.tube([b,va(b,[x*.3,-.08,-.01]),va(b,[x*.4,-.17-Math.random()*.06,-.03])],t=>.012*(1-t)+.001,5))}});
+   M(hd,horn,k=>{const P=[[s*.045,.09,.01],[s*.07,.2,-.04],[s*.13,.29,-.11],[s*.22,.3,-.15],[s*.3,.24,-.12],[s*.34,.15,-.05],[s*.33,.08,.03]];k.add(K.tube(crv(P,40),(t,an)=>(.04*(1-t*.88)+.003)*(1+.08*Math.sin(t*110)),12))})}
+  M(hd,fur,k=>{for(let i=0;i<26;i++){const a=PI*.35+Math.random()*PI*1.3,y=-.06+Math.random()*.16;furTuft(k,[Math.sin(a)*.1,y,Math.cos(a)*.1-.01],[Math.sin(a)*.5,-.8,Math.cos(a)*.5],.1+Math.random()*.06,.025,3)}});
+  M(hd,furD,k=>{for(let i=0;i<22;i++){const x=(Math.random()-.5)*.06,b=[x,-.11,.12+Math.random()*.05];k.add(K.tube([b,va(b,[x*.3,-.08,-.01]),va(b,[x*.4,-.17-Math.random()*.06,-.03])],t=>.012*(1-t)+.001,5))}});
   const jaw=G(hd,0,-.09,.06);o.jaw=jaw;M(jaw,fur,k=>k.add(K.grid(14,6,(u,v)=>{const a=(u-.5)*2.6;return[Math.sin(a)*.05*(1-.4*v),-.01-.02*Math.sin(u*PI),.02+v*.17+Math.cos(a)*.02]},{flip:true})));M(jaw,tooth,k=>{for(let i=0;i<6;i++)k.at(mT((i-2.5)*.011,.012,.18),()=>k.add(K.sph(.006,.009,.004,6,4)))});
   // goat legs: thick hairy thighs, a backward hock, cloven hooves with hair at the fetlock
   for(const s of[-1,1]){const hip=G(pel,s*.13,-.02,0);M(hip,fur,k=>{k.add(K.tube(crv([[0,0,0],[0,-.22,.03],[0,-.48,0]],8),(t,a)=>{const r=.12-.05*t+.025*Math.sin(t*PI)*Math.max(0,Math.cos(a));return[r,r*1.1]},14));for(let i=0;i<16;i++){const a=Math.random()*TAU;furTuft(k,[Math.cos(a)*.1,-.05-Math.random()*.4,Math.sin(a)*.1],[Math.cos(a)*.4,-1,Math.sin(a)*.4],.08,.02,3)}});
-   const kn=G(hip,0,-.48,0);M(kn,fur,k=>k.add(K.tube(crv([[0,0,0],[0,-.2,-.03],[0,-.42,0]],8),t=>.065-.025*t,12)));
-   const an=G(kn,0,-.42,0);M(an,furD,k=>{k.add(K.tube(crv([[0,0,0],[0,-.15,.01],[0,-.3,0]],6),t=>.04-.01*t,10));furTuft(k,[0,-.27,-.02],[0,-.8,-.4],.07,.03,8)});
+   const kn=G(hip,0,-.48,0);M(kn,fur,k=>{k.add(K.tube(crv([[0,0,0],[0,-.2,-.03],[0,-.42,0]],8),t=>.065-.025*t,12));furTuft(k,[0,-.02,-.05],[0,-.6,-1],.09,.03,5);for(let i=0;i<14;i++){const a=Math.random()*TAU,y=-.05-Math.random()*.32;furTuft(k,[Math.cos(a)*.05,y,Math.sin(a)*.05],[Math.cos(a)*.6,-.8,Math.sin(a)*.6],.08+Math.random()*.04,.018,3)}});
+   const an=G(kn,0,-.42,0);M(an,furD,k=>{k.add(K.tube(crv([[0,0,0],[0,-.15,.01],[0,-.3,0]],6),t=>.04-.01*t,10));furTuft(k,[0,-.24,0],[0,-1,0],.13,.05,12);furTuft(k,[0,-.2,-.03],[0,-.7,-.6],.1,.035,6)});
    const ft=G(an,0,-.3,0);M(ft,hoof,k=>{for(const t of[-1,1])k.at(mT(t*.022,-.03,.04),()=>k.add(K.sph(.024,.035,.055,10,8)))});
    hip.rotation.x=-.3;kn.rotation.x=.75;an.rotation.x=-.55;o.legs.push({hip,knee:kn,ank:an,ft,s,dig:true})}
   for(const s of[-1,1]){const sh=G(tor,s*.32,.52,-.02);M(sh,skin,k=>{k.add(K.sph(.1,.09,.1,14,10));k.add(K.tube(crv([[0,0,0],[0,-.18,.02],[0,-.38,0]],8),(t,a)=>{const r=.08-.025*t+.022*Math.sin(t*PI)*Math.max(0,Math.cos(a+PI));return r},12))});
    M(sh,fur,k=>{for(let i=0;i<10;i++){const a=Math.random()*TAU;furTuft(k,[Math.cos(a)*.08,-.02-Math.random()*.15,Math.sin(a)*.08],[Math.cos(a),-.6,Math.sin(a)],.07,.02,3)}});
-   const el=G(sh,0,-.38,0);M(el,skin,k=>k.add(K.tube(crv([[0,0,0],[0,-.17,.02],[0,-.36,0]],8),(t,a)=>.062-.022*t+.014*Math.sin(t*PI)*Math.max(0,Math.cos(a)),12)));
+   const el=G(sh,0,-.38,0);M(el,skin,k=>k.add(K.tube(crv([[0,0,0],[0,-.17,.02],[0,-.36,0]],8),(t,a)=>.062-.022*t+.014*Math.sin(t*PI)*Math.max(0,Math.cos(a)),12)));M(el,fur,k=>{for(let i=0;i<12;i++){const y=-.02-Math.random()*.25;furTuft(k,[s*.03,y,-.04],[s*.5,-.4,-1],.09+Math.random()*.05,.018,3)}});
    const hn=G(el,0,-.37,0);const ck=KB();M(hn,skin,k=>{k.at(mT(0,-.05,0),()=>k.add(K.sph(.045,.06,.025,12,8)));digits(k,[0,-.07,0],[0,-1,.1],[s,0,0],{n:5,len:.09,fr:.011,c:.5,thumb:true,claw:.03,ck,w:.035})});const cm=new T.Mesh(ck.geo(),nail);hn.add(cm);
    sh.rotation.z=s*.12;el.rotation.x=-.25;o.arms.push({sh,el,hn,s});
-   if(s>0){const ax=G(hn,0,-.08,.02);ax.rotation.x=1.35;M(ax,wood,k=>k.add(K.tube([[0,-.3,0],[0,.3,0],[0,.62,0]],.02,8)));const hb=G(ax,0,.58,0);M(hb,iron,k=>k.add(K.grid(8,4,(u,v)=>{const w=.012+.006*Math.sin(u*PI);return[(v-.5)*w*2,(u-.5)*(.1+.1*u),u*.2]},{})));
-    M(hb,iron,k=>{k.at(mT(0,0,.03),()=>k.add(K.sph(.022,.06,.04,8,6)))});o.axe=ax}}
+   if(s>0){const ax=G(hn,0,-.08,.02);ax.rotation.x=1.35;M(ax,wood,k=>k.add(K.tube([[0,-.42,0],[0,.2,0],[0,.82,0]],t=>.019+.003*t,9)));const hb=G(ax,0,.74,0);
+    const blade=(k,sd)=>k.add(K.grid(14,6,(u,v)=>{const top=.07,bot=-.05-.17*v*v,y=lerp(bot,top+.02*v,u),z=.025+v*.2+.03*Math.sin(u*PI)*v,t=(.011*(1-v)+.0015)*sd;return[t,y,z]},{flip:sd<0}));
+    M(hb,iron,k=>{blade(k,1);blade(k,-1);k.add(K.sph(.028,.07,.035,10,8));k.at(mT(0,.06,0),()=>k.add(K.cone(.018,.2,8)));k.at(mC(mT(0,0,-.02),mRx(-PI/2)),()=>k.add(K.cone(.016,.11,8)))});o.axe=ax}}
   {const tl=G(pel,0,.06,-.16);M(tl,furD,k=>furTuft(k,[0,0,0],[0,.4,-1],.1,.035,8));o.tail.push(tl)}
   o.H=1.18;return o};
  // ======================= LIZARD MAN (Scape Ore Swamp): seven feet, green and wet, three clawed fingers, red eyes
@@ -5069,7 +5075,7 @@ float fbc(vec3 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n3c(p);p=p*2.03+1.7;
  // Goatman, Lizard Man, Not-Deer, Jersey Devil and Thunderbird: smooth single-colour skin, and every joint sealed with a ball
  // of the same skin so limbs, neck and tail stay joined to the body however the rig bends
  function seal(o){const body=[0,1,2,4,5],first=g=>{let m=null;g.traverse(c=>{if(!m&&c.isMesh&&c.material&&c.material.userData.crk!=null&&body.includes(c.material.userData.crk))m=c.material});return m};
-  const main=first(o.pel)||first(o.tor);if(main){const mk=main.userData.crk,seen=new Set([main]);o.R.traverse(c=>{const m=c.isMesh&&c.material;if(!m||seen.has(m)||m.userData.crk==null)return;seen.add(m);const k=m.userData.crk;if([0,2,4,5].includes(k)||k===mk)m.color.lerp(main.color,k===4?.6:.8)})}
+  const main=first(o.pel)||first(o.tor);if(main){const mk=main.userData.crk,seen=new Set([main]);o.R.traverse(c=>{const m=c.isMesh&&c.material;if(!m||seen.has(m)||m.userData.crk==null)return;seen.add(m);const k=m.userData.crk;if([0,2,4,5].includes(k)||k===mk)m.color.lerp(main.color,k===4?.6:(o.blend||.8))})}
   const J=new Set();for(const L of o.legs)[L.hip,L.knee,L.ank,L.ft].forEach(g=>g&&J.add(g));for(const A of o.arms)[A.sh,A.el,A.hn].forEach(g=>g&&J.add(g));for(const W of o.wings)[W.w,W.arm,W.hand].forEach(g=>g&&J.add(g));[o.neck,o.head].forEach(g=>g&&J.add(g));for(const t of o.tail)J.add(t);
   const V3=new T.Vector3(),near=(g,pt)=>{let r=1e9,m=null;for(const c of g.children){if(!c.isMesh||!c.material||!body.includes(c.material.userData.crk))continue;const P=c.geometry.attributes.position;c.updateMatrix();for(let i=0;i<P.count;i++){V3.fromBufferAttribute(P,i).applyMatrix4(c.matrix);const d=V3.distanceTo(pt);if(d<r){r=d;m=c.material}}}return{r,m}};
   for(const g of J){const a=near(g,new T.Vector3()),b=g.parent?near(g.parent,g.position):{r:1e9};const ra=a.r<.3?a.r:0,rb=b.r<.3?b.r:0;let r=ra||rb;if(ra&&rb>ra)r=Math.min(rb,ra*1.4);const m=a.m||b.m;if(!m||r<.008)continue;
