@@ -97,7 +97,7 @@ body.viewing #hb,body.viewing #obj,body.viewing #clock,body.viewing #ui,body.vie
 <script>
 let MASTER=null,VOL=.8,SENS=1;
 function inW(x,z,m){return ARCON?arcLand(x,z,m):Math.hypot(x,z)<WB-m}
-var BODY={h:1,w:1},HANDK=null,TERR=null,DOCK=null,vmMpFr=null,vmPaper=[],vmRd=null;function HOME(){return!!(TERR&&TERR.home())}
+var BOATS=[],BODY={h:1,w:1},HANDK=null,TERR=null,DOCK=null,vmMpFr=null,vmPaper=[],vmRd=null;function HOME(){return!!(TERR&&TERR.home())}
 var FGUN=0,WCLOSE=0,SKB=new Map(),SKH=new Map(),VHALL=null,PKLR=false,TREM=0,EVFL=1,EVTB=0,EVCD=0,WB=1150,LAIR=null,PKT={on:false},MAN=null,KAT=null,MAP='woods',SHOPFL=1,SHOPCH=0,SHOP=null,SHOPLENS=1,SHOPRUN=1,MAGSZ=8;try{const m0=localStorage.getItem('bnwMap');if(m0==='mansion'||m0==='arctic')MAP=m0}catch(e){} // PKT: the Wendigo's endless hallway (a pocket far outside the world) // world radius the player can roam; creature lairs (filled in further down)
 function proSetVol(v){VOL=v;if(MASTER)MASTER.gain.value=v;for(const i of['volS','pVol']){const e=document.getElementById(i);if(e)e.value=Math.round(v*100)}}
 function proSetSens(v){SENS=v;for(const i of['senS','pSen']){const e=document.getElementById(i);if(e)e.value=Math.round(v*100)}}
@@ -579,7 +579,27 @@ for(let i=0;i<26;i++){const a=r()*6.283,rd=ISR*(.8+r()*.45),x=LK[0]+Math.cos(a)*
 {const aD=Math.atan2(-LK[1],-LK[0]),rd=lakeR(aD)*1.15,Px=LK[0]+Math.cos(aD)*rd,Pz=LK[1]+Math.sin(aD)*rd,wood=new T.MeshStandardMaterial({map:bT,color:0xb89a78,roughness:.9}),g=new T.Group();
 g.position.set(Px,.15,Pz);g.rotation.y=Math.atan2(-Math.cos(aD),-Math.sin(aD));S.add(g);DOCK={x:Px,z:Pz,c:Math.cos(g.rotation.y),s:Math.sin(g.rotation.y),y:.19,L:15};
 for(let i=0;i<50;i++){const b=new T.Mesh(new T.BoxGeometry(1.6,.07,.22),wood);b.position.set(0,0,i*.3+.1);b.castShadow=b.receiveShadow=true;g.add(b)}
-for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2.6,6),wood);p.position.set(sd,-.9,i*1.4);g.add(p)}}
+for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2.6,6),wood);p.position.set(sd,-.9,i*1.4);g.add(p)}
+ // two old wooden rowboats tied up alongside, bobbing on the water
+ const mkBoat=(paint,len)=>{const B=new T.Group(),HL=len/2,NU=22,NV=8,P=[],I=[];
+   const wid=z=>{const u=(z+HL)/len;return .62*Math.pow(Math.sin(Math.min(1,u*1.08)*PI*.5+(u>.5?0:0)),.55)*(u<.92?1:Math.max(0,(1-u)/.08))*(u>.06?1:.55+u*7.5)},dep=.42;
+   for(let i=0;i<=NU;i++){const z=-HL+len*i/NU,w=Math.max(.04,wid(z)),sh=.08*Math.pow((z+HL)/len,4);for(let j=0;j<=NV;j++){const a=PI*j/NV;P.push(-Math.cos(a)*w,-Math.sin(a)*dep*(.85+.15*Math.cos((z/HL)*PI*.5))+sh,z)}}
+   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+NV+1;I.push(a,b,a+1,a+1,b,b+1)}
+   const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(P,3));hg.setIndex(I);hg.computeVertexNormals();
+   const outer=new T.Mesh(hg,new T.MeshStandardMaterial({color:paint,roughness:.85,side:T.FrontSide}));const inner=new T.Mesh(hg,new T.MeshStandardMaterial({map:bT,color:0x9a7a58,roughness:.95,side:T.BackSide}));outer.castShadow=true;B.add(outer,inner);
+   const rim=new T.MeshStandardMaterial({map:bT,color:0x6a4a30,roughness:.8});for(const sd of[-1,1]){const pts=[];for(let i=0;i<=NU;i++){const z=-HL+len*i/NU;pts.push(new T.Vector3(sd*Math.max(.04,wid(z)),.0+.08*Math.pow((z+HL)/len,4),z))}B.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,.03,6),rim))}
+   // floorboards (they also keep the lake from showing inside the hull), two thwarts, a pair of oars and a coil of rope
+   const fl=new T.Mesh(new T.BoxGeometry(.62,.03,len*.78),new T.MeshStandardMaterial({map:bT,color:0x8a6a48,roughness:.95}));fl.position.set(0,-.22,0);B.add(fl);
+   for(const z of[-len*.18,len*.16]){const t=new T.Mesh(new T.BoxGeometry(Math.max(.1,wid(z)*2-.04),.04,.26),rim);t.position.set(0,-.06,z);B.add(t)}
+   for(const sd of[-1,1]){const o=new T.Group();const sh=new T.Mesh(new T.CylinderGeometry(.025,.025,2.3,8),rim);sh.rotation.x=PI/2;o.add(sh);const bl=new T.Mesh(new T.BoxGeometry(.14,.015,.55),rim);bl.position.z=1.3;o.add(bl);o.position.set(sd*.22,-.17,.1);o.rotation.y=sd*.08;B.add(o)}
+   const rp=new T.Mesh(new T.TorusGeometry(.13,.03,6,16),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));rp.rotation.x=PI/2;rp.position.set(.12,-.19,HL*.55);B.add(rp);
+   return B};
+ BOATS.length=0;for(const[lx,lz,yw,col,len]of[[1.75,11.8,.06,0x41604a,3.6],[-1.8,14.2,-.12,0xb9b2a2,3.2]]){const b=mkBoat(col,len);b.position.set(lx,0,lz);b.rotation.y=yw;g.add(b);BOATS.push({b,lx,lz,yw,ph:Math.random()*6,len});
+  // a slack mooring line from the bow to the nearest post
+  const px=Math.sign(lx)*.8,pz=Math.round((lz+len*.45)/1.4)*1.4,bx=lx+Math.sin(yw)*len*.45,bz=lz+Math.cos(yw)*len*.45,c=new T.CatmullRomCurve3([new T.Vector3(px,.32,pz),new T.Vector3((px+bx)/2,-.12,(pz+bz)/2),new T.Vector3(bx,-.05,bz)]);g.add(new T.Mesh(new T.TubeGeometry(c,12,.012,4),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1})))}}
+function boatTick(t){for(const B of BOATS){const k=B.ph;B.b.position.y=-.27+.035*Math.sin(t*1.1+k)+.012*Math.sin(t*2.7+k*2);B.b.rotation.z=.035*Math.sin(t*.9+k);B.b.rotation.x=.02*Math.sin(t*.7+k*1.7);B.b.rotation.y=B.yw+.025*Math.sin(t*.25+k)}}
+function boatCollide(){const D=DOCK;if(!D||ARCON||(MAN&&MAN.on)||!BOATS.length)return;const dx=pl.x-D.x,dz=pl.z-D.z;if(dx*dx+dz*dz>500||pl.y>.6)return;const lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;
+ for(const B of BOATS)for(const f of[-.32,0,.32]){const cx=B.lx+Math.sin(B.yw)*B.len*f,cz=B.lz+Math.cos(B.yw)*B.len*f,qx=lx-cx,qz=lz-cz,d=Math.hypot(qx,qz),r=.85;if(d<r&&d>1e-4){const nx=cx+qx/d*r,nz=cz+qz/d*r;pl.x=D.x+nx*D.c+nz*D.s;pl.z=D.z-nx*D.s+nz*D.c}}}
 // cabin
 const shgT=TX(128,128,(g,w,h)=>{g.fillStyle='#2e231c';g.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=-1;x<9;x++){const v=r();g.fillStyle=`rgb(${70+v*35|0},${50+v*22|0},${38+v*14|0})`;g.beginPath();g.roundRect?g.roundRect(x*16+(y%2?8:0),y*16,15,15,3):g.rect(x*16+(y%2?8:0),y*16,15,15);g.fill();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x*16+(y%2?8:0),y*16+11,15,4)}},[3,2]);
 const stT=TX(128,128,(g,w,h)=>{g.fillStyle='#4a4743';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){const v=85+r()*80|0,x=r()*w,y=r()*h;g.fillStyle=`rgb(${v},${v-4},${v-12})`;g.fillRect(x,y,14+r()*18,9+r()*9);g.strokeStyle='rgba(0,0,0,.4)';g.strokeRect(x,y,14+r()*18,9+r()*9)}},[1,3]);
@@ -1170,7 +1190,7 @@ const GLOW=(()=>{let n=0;const L=[],MAX=14,mat=new T.MeshBasicMaterial({color:0x
 
 
 // dock posts stick up past the deck: walk around them, not through them
-function dockCollide(){const D=DOCK;if(!D||ARCON||(MAN&&MAN.on))return;const dx=pl.x-D.x,dz=pl.z-D.z;if(dx*dx+dz*dz>400)return;const lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;if(pl.y>.6)return;
+function dockCollide(){try{boatCollide()}catch(e){}const D=DOCK;if(!D||ARCON||(MAN&&MAN.on))return;const dx=pl.x-D.x,dz=pl.z-D.z;if(dx*dx+dz*dz>400)return;const lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;if(pl.y>.6)return;
  for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const qx=lx-sd,qz=lz-i*1.4,d=Math.hypot(qx,qz),r=.32;if(d<r&&d>1e-4){const nx=sd+qx/d*r,nz=i*1.4+qz/d*r;pl.x=D.x+nx*D.c+nz*D.s;pl.z=D.z-nx*D.s+nz*D.c;return}}}
 function collide(){const cx=Math.floor(pl.x/CELL),cz=Math.floor(pl.z/CELL);
 for(let a=cx-1;a<=cx+1;a++)for(let b=cz-1;b<=cz+1;b++){const c=CH.get(a+','+b);if(!c||!c.pl)continue;for(const t of c.pl){const dx=pl.x-t.x,dz=pl.z-t.z,rr=(.28+t.H*.011)*.9+.3,d2=dx*dx+dz*dz;if(d2<rr*rr&&d2>1e-6){const d=Math.sqrt(d2),k=(rr-d)/d;pl.x+=dx*k;pl.z+=dz*k}}}
@@ -9250,7 +9270,7 @@ const TW=(()=>{let W=null,wait=6+Math.random()*5,lt=performance.now();const fw=n
   {const e=Math.min(1,W.u*6,(1-W.u)*6);lit.visible=true;lit.position.set(x+(cam.position.x-x)*.3,y+2.6,z+(cam.position.z-z)*.3);lit.intensity=(W.fly?0:2.2)*e}
   CR2.dpose(W.o,W.p,W.fly?{fly:1,flap:.8,spd:sp,look:0}:{spd:sp,look:.15+W.look*.85},dt,t)}
  return{tick,_W:()=>W,_go:()=>{wait=0}}})();
-(function loop(){requestAnimationFrame(loop);{const nn=performance.now();pfT=pfT*.95+Math.min(100,nn-pfL)*.05;pfL=nn;if(nn-pfS>1500){pfS=nn;let pr=PRc;if(pfT>26)pr=Math.max(.6,PRc-.15);else if(pfT<15&&PRc<PRmax)pr=Math.min(PRmax,PRc+.1);if(Math.abs(pr-PRc)>.01){PRc=pr;R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight)}}}const t=performance.now()*.001;if(auto&&!drag)yaw+=.0018;mote.rotation.y+=.0004;mote.position.y=Math.sin(t*.3)*.3;wm.uniforms.time.value=t;try{RIP.tick()}catch(e){}tickSmoke(t);LEAF.tick(t);LAND.tick(t);SITES.tick(t);DIR.tick();VOX.tick();WEAP.tick();ARC.tick();if(VWT)VWT(t);PKL.tick();MP.frame();LPM.tick();try{TW.tick()}catch(e){}trackCam();camTick();skyTick();try{LKD.tick();LKD.vis()}catch(e){}if(MAN&&MAN.on)MAN.sky();EVT.post();SHOP.post();if(ARCON)ARC.sky();else QST.tick();invTick();rig.visible=MON==='bf'&&!LB.on;CAMP.tick();if(running())FIRE.tick();if(MAN&&MAN.on)MAN.tick();else if(running()&&!LB.on){if(!MP.rep()){if(MON==='bf')bigfootTick();SH.tick();CRY.tick();GOB.tick();XM.tick();ANG.tick();SKW.tick();CR2.tick();MONS.tick()}WILD.tick();if(!ARCON)LAIRS.tick();TERR.tick();try{GUIDE.tick()}catch(e){}shdTick()}body.scale.y=1+Math.sin(t*1.6)*.003;
+(function loop(){requestAnimationFrame(loop);{const nn=performance.now();pfT=pfT*.95+Math.min(100,nn-pfL)*.05;pfL=nn;if(nn-pfS>1500){pfS=nn;let pr=PRc;if(pfT>26)pr=Math.max(.6,PRc-.15);else if(pfT<15&&PRc<PRmax)pr=Math.min(PRmax,PRc+.1);if(Math.abs(pr-PRc)>.01){PRc=pr;R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight)}}}const t=performance.now()*.001;if(auto&&!drag)yaw+=.0018;mote.rotation.y+=.0004;mote.position.y=Math.sin(t*.3)*.3;wm.uniforms.time.value=t;try{RIP.tick();boatTick(t)}catch(e){}tickSmoke(t);LEAF.tick(t);LAND.tick(t);SITES.tick(t);DIR.tick();VOX.tick();WEAP.tick();ARC.tick();if(VWT)VWT(t);PKL.tick();MP.frame();LPM.tick();try{TW.tick()}catch(e){}trackCam();camTick();skyTick();try{LKD.tick();LKD.vis()}catch(e){}if(MAN&&MAN.on)MAN.sky();EVT.post();SHOP.post();if(ARCON)ARC.sky();else QST.tick();invTick();rig.visible=MON==='bf'&&!LB.on;CAMP.tick();if(running())FIRE.tick();if(MAN&&MAN.on)MAN.tick();else if(running()&&!LB.on){if(!MP.rep()){if(MON==='bf')bigfootTick();SH.tick();CRY.tick();GOB.tick();XM.tick();ANG.tick();SKW.tick();CR2.tick();MONS.tick()}WILD.tick();if(!ARCON)LAIRS.tick();TERR.tick();try{GUIDE.tick()}catch(e){}shdTick()}body.scale.y=1+Math.sin(t*1.6)*.003;
 const f=Math.min(1,innerWidth/innerHeight*1.15),D=dist/f;if(walk){if(running()||pl.dead)stepPlayer()}else{cam.position.set(D*Math.cos(pit)*Math.sin(yaw),VW.y+D*Math.sin(pit),D*Math.cos(pit)*Math.cos(yaw));cam.lookAt(0,VW.y,0)}if(VHALL)VHALL();chunkTick();{const cx=walk?Math.round(cp.x*.5)*2:0,cz=walk?Math.round(cp.z*.5)*2:0;key.target.position.set(cx,0,cz);key.position.set(cx+LD.x*28,LD.y*28,cz+LD.z*28)}if(shot){flashL.intensity=25*(.4+.6*nightF);flashL.position.copy(cam.position)}PCH.update();vmRoot.position.copy(cam.position);vmRoot.quaternion.copy(cam.quaternion);POST.render(vm.visible&&walk);if(shot){shot=false;capture();flashL.intensity=0}})();
 
 {const b=document.getElementById('boot');if(b){b.style.opacity=0;setTimeout(()=>b.remove(),900)}}
