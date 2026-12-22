@@ -1385,7 +1385,9 @@ const cl01=v=>Math.max(0,Math.min(1,v)),flashL=new T.PointLight(0xffffff,0,45,1.
 const fl2=new T.SpotLight(0xfff2d8,0,55,.45,.6,1.3);fl2.position.set(.12,-.1,0);fl2.target.position.set(0,0,-8);S.add(cam);cam.add(fl2);cam.add(fl2.target);
 
 function skyTick(){const n=performance.now(),dt=Math.min(.1,(n-skT)/1000);skT=n;if(running()&&!LB.on){gt=(gt+dt*.01)%24;G.elapsed+=dt*.01;try{angerTick(dt)}catch(e){}}
-const e=elev(gt),er=e*PI/180,az=(90+15*((gt-5.5+24)%24))*PI/180;sunD.set(Math.sin(az)*Math.cos(er),Math.sin(er),Math.cos(az)*Math.cos(er));moonD.copy(sunD).multiplyScalar(-1);
+// the Loch Ness Monster is hunted by day: the sky runs from late morning to late afternoon across the same night's clock
+const vgt=(MON==='ln'&&MAP==='woods'&&!(MAN&&MAN.on)&&!ARCON)?10.5+((gt-19.5+24)%24)*.65:gt;
+const e=elev(vgt),er=e*PI/180,az=(90+15*((vgt-5.5+24)%24))*PI/180;sunD.set(Math.sin(az)*Math.cos(er),Math.sin(er),Math.cos(az)*Math.cos(er));moonD.copy(sunD).multiplyScalar(-1);
 dayF=cl01(e/10);nightF=cl01((-e+1)/10);agg=cl01((-e-2)/8);
 const zen=smp(ZEN,e),hor=smp(HOR,e),cw=cl01(e/20),cl=[.96,.96,.97].map((v,i)=>v*cw+hor[i]*1.15*(1-cw)),cc=cl.map((v,i)=>v*(1-nightF)+[.06,.07,.12][i]*nightF);
 skyM.uniforms.zen.value.set(...zen.map(v=>v*(1-.7*nightF)));skyM.uniforms.hor.value.set(...hor.map(v=>v*(1-.7*nightF)));skyM.uniforms.cloudC.value.set(...cc);skyM.uniforms.time.value=n*.001;skyM.uniforms.night.value=nightF;skyMesh.position.copy(cam.position);
@@ -1396,7 +1398,7 @@ rim.intensity=1.3*cl01(e/10)+.03;fl.intensity=.3*dayF+.004;hemi.color.setRGB(zen
 shM.opacity=.07*dayF;glow.position.copy(cam.position).addScaledVector(sunD,250);glow.material.opacity=e>-6?.7*cl01(e/8+.5):0;glow.material.color.setRGB(1,.75+.25*warm,.55+.45*warm);
 glM.emissiveIntensity=1.2+1.6*nightF;lamp.intensity=1.2+2.2*nightF;iris.emissive.setHex(0xff9a20);iris.emissiveIntensity=nightF*(bf.mode==='charge'||bf.mode==='stalk'||bf.mode==='track'?2.4:.6);
 wm.uniforms.sun.value.copy(e>0?sunD:moonD);wm.uniforms.skyC.value.set(hor[0]*.9+zen[0]*.1,hor[1]*.9+zen[1]*.1,hor[2]*.9+zen[2]*.1);wm.uniforms.lum.value=.3+.7*cl01(e/12+.4);
-hemi.intensity*=1-.95*insF;fl.intensity*=1-.95*insF;rim.intensity*=1-.95*insF;key.intensity*=1-.55*insF;const h=Math.floor(gt),m=Math.floor((gt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
+hemi.intensity*=1-.95*insF;fl.intensity*=1-.95*insF;rim.intensity*=1-.95*insF;key.intensity*=1-.55*insF;const h=Math.floor(vgt),m=Math.floor((vgt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
 if(!toldDusk&&e<3){toldDusk=true;toast('🌇 The sun is going down. Bigfoot keeps away from you by day, but not by night.')}
 if(!toldNight&&agg>=.4){toldNight=true;toast('🌙 Night has fallen. Something is hunting you.')}}
 // ---- inventory, hotbar, items, gun, map
