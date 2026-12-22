@@ -53,6 +53,8 @@ function Channel(name){
    // the shared world
    else if(d.t==='w'&&d.w){c.world=d.w;wemit({t:'w',w:d.w})}
    else if(d.t==='hp'&&c.world){c.world.hp=d.hp;c.world.max=d.max;wemit({t:'hp',hp:d.hp,max:d.max})}
+   // the server's rulings about you: a creature got you, you bled out, you were helped up, you moved too far, who may take your photos
+   else if(d.t==='kill'||d.t==='hurt'||d.t==='bleed'||d.t==='rev'||d.t==='fix'||d.t==='loot')wemit(d)
    else if((d.t==='cut'||d.t==='crater')&&Array.isArray(d.c)){if(c.world)(d.t==='cut'?c.world.cuts:c.world.craters).push(d.c);wemit({t:d.t,c:d.c,mine:d.by===me})}},
   _clear(){const l=[...members.keys()].map(obj);members.clear();if(l.length)fire([],l)},
   peers:()=>[[me,self],...members].map(([id])=>obj(id)),
