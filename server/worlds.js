@@ -2,9 +2,9 @@
 // mission, the mansion's layout) and keeps the clock, the creature's health, who hurt it, the bounty when it
 // dies, and every tree knocked down — and hands all of it to anyone who joins late.
 'use strict';
-const WOODS = ['bf', 'sh', 'w', 'm', 'g', 'd', 'c', 's', 'gm', 'lz', 'nd', 'cw', 'wc', 'jd', 'tb', 'ln'];
-const HP = { bf: 240, sh: 380, w: 320, m: 200, g: 180, d: 220, c: 150, a: 700, s: 280, gm: 240, lz: 210, nd: 260, cw: 220, wc: 230, jd: 250, tb: 320, ln: 340, ye: 340, k5: 240, am: 270, mh: 180, bn: 0, wa: 0, om: 0 };
-const BIG = { sh: 1, ye: 1, tb: 1, a: 1, bf: 1, am: 1, ln: 1 };
+const WOODS = ['bf', 'sh', 'w', 'm', 'g', 'd', 'c', 's', 'gm', 'lz', 'nd', 'cw', 'wc', 'jd', 'tb', 'ln', 'kp', 'by'];
+const HP = { bf: 240, sh: 380, w: 320, m: 200, g: 180, d: 220, c: 150, a: 700, s: 280, gm: 240, lz: 210, nd: 260, cw: 220, wc: 230, jd: 250, tb: 320, ln: 340, kp: 260, by: 300, ye: 340, k5: 240, am: 270, mh: 180, bn: 0, wa: 0, om: 0 };
+const BIG = { sh: 1, ye: 1, tb: 1, a: 1, bf: 1, am: 1, ln: 1, by: 1 };
 const DMG_MAX = { rifle: 16, revolver: 12, shotgun: 40, crossbow: 24, elephant: 48, railgun: 75 }; // per shot, with headroom
 const COOL = { rifle: .4, revolver: .18, shotgun: .8, crossbow: .5, elephant: .55, railgun: 1.2 };
 const ROLL = [['clear', 2.5], ['fog', 2], ['storm', 2], ['blood', 1.2], ['full', 1.5], ['batt', 1.3], ['car', 1.2], ['restless', 1.8]];
