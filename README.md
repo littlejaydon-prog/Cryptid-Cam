@@ -28,7 +28,8 @@ render.yaml    tells Render how to run the server
   - It splits the bounty by how much damage each player did.
   - It remembers every tree the railgun knocked down and every crater, so late joiners see the same forest.
 
-The creature's movement and attacks are worked out in the browser of the player nearest to it. Running that on the server would need a paid plan.
+- **The creature, run by the server:** for every woods game server, the server runs its own invisible copy of the game that controls the creature: where it goes, who it hunts, when it wounds or kills someone. Every player sees the server's creature. Each copy needs about 400 MB of memory, so the server only runs as many as its plan has room for: none on Render's free plan (512 MB), 1 at 1 GB, 2 at 2 GB (Standard), 3 at 4 GB or more. You can set the `SIM_MAX` environment variable to choose. When there is no room, the browser of the player nearest the creature runs it, as before.
+- **The rules:** the server checks how fast each player moves (on foot, in the truck, in a boat) and moves cheaters back. It ignores shots from players who are down or dead, or too far from the creature for their weapon. It decides who is down, starts the 30-second bleed-out, times revives (the helper must stay right beside you for 5 seconds), and says who may take a dead player's photos.
 
 ## 1. Turn on GitHub Pages (the game)
 
