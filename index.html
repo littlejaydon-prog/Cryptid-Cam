@@ -591,21 +591,36 @@ for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const p=new T.Mesh(new T.CylinderG
    // floorboards (they also keep the lake from showing inside the hull), two thwarts, a pair of oars and a coil of rope
    const fl=new T.Mesh(new T.BoxGeometry(.62,.03,len*.78),new T.MeshStandardMaterial({map:bT,color:0x8a6a48,roughness:.95}));fl.position.set(0,-.22,0);B.add(fl);
    for(const z of[-len*.18,len*.16]){const t=new T.Mesh(new T.BoxGeometry(Math.max(.1,wid(z)*2-.04),.04,.26),rim);t.position.set(0,-.06,z);B.add(t)}
-   for(const sd of[-1,1]){const o=new T.Group();const sh=new T.Mesh(new T.CylinderGeometry(.025,.025,2.3,8),rim);sh.rotation.x=PI/2;o.add(sh);const bl=new T.Mesh(new T.BoxGeometry(.14,.015,.55),rim);bl.position.z=1.3;o.add(bl);o.position.set(sd*.22,-.17,.1);o.rotation.y=sd*.08;B.add(o)}
-   const rp=new T.Mesh(new T.TorusGeometry(.13,.03,6,16),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));rp.rotation.x=PI/2;rp.position.set(.12,-.19,HL*.55);B.add(rp);
+   // an outboard motor clamped to the stern: cowling, shaft down into the water, a skeg and a three-blade prop, and a tiller reaching forward
+   {const tr=new T.Mesh(new T.BoxGeometry(Math.max(.2,wid(-HL+.04)*2),.3,.05),rim);tr.position.set(0,-.12,-HL+.03);B.add(tr);
+    const mo=new T.Group(),blk=new T.MeshStandardMaterial({color:0x1d1f22,roughness:.45,metalness:.3}),red=new T.MeshStandardMaterial({color:0x8e1418,roughness:.4,metalness:.25}),al=new T.MeshStandardMaterial({color:0x8d9399,roughness:.35,metalness:.7});
+    const cw=new T.Mesh(new T.SphereGeometry(.2,14,10),red);cw.scale.set(.85,1.05,1.25);cw.position.set(0,.18,-.12);mo.add(cw);
+    const cap=new T.Mesh(new T.CylinderGeometry(.16,.19,.08,14),blk);cap.position.set(0,.02,-.12);mo.add(cap);
+    const stripe=new T.Mesh(new T.BoxGeometry(.32,.035,.46),new T.MeshStandardMaterial({color:0xe8e4da,roughness:.5}));stripe.position.set(0,.2,-.12);stripe.scale.set(1.02,1,1);mo.add(stripe);
+    const clamp=new T.Mesh(new T.BoxGeometry(.14,.16,.1),al);clamp.position.set(0,-.08,0);mo.add(clamp);
+    const shaft=new T.Mesh(new T.BoxGeometry(.07,.78,.12),blk);shaft.position.set(0,-.45,-.13);mo.add(shaft);
+    const plate=new T.Mesh(new T.BoxGeometry(.2,.015,.26),al);plate.position.set(0,-.72,-.16);mo.add(plate);
+    const gear=new T.Mesh(new T.CylinderGeometry(.055,.045,.3,10),blk);gear.rotation.x=PI/2;gear.position.set(0,-.82,-.13);mo.add(gear);
+    const skeg=new T.Mesh(new T.BoxGeometry(.02,.14,.12),blk);skeg.position.set(0,-.92,-.12);mo.add(skeg);
+    const prop=new T.Group();for(let i=0;i<3;i++){const bl=new T.Mesh(new T.BoxGeometry(.05,.15,.012),al);bl.position.y=.075;const h=new T.Group();h.rotation.z=i*PI*2/3;bl.rotation.y=.5;h.add(bl);prop.add(h)}
+    const hub=new T.Mesh(new T.CylinderGeometry(.025,.025,.06,8),al);hub.rotation.x=PI/2;prop.add(hub);prop.position.set(0,-.82,-.29);mo.add(prop);
+    const til=new T.Mesh(new T.CylinderGeometry(.022,.026,.62,8),blk);til.rotation.x=PI/2-.25;til.position.set(0,.06,.3);mo.add(til);
+    const grip=new T.Mesh(new T.CylinderGeometry(.03,.03,.16,8),new T.MeshStandardMaterial({color:0x111111,roughness:.9}));grip.rotation.x=PI/2-.25;grip.position.set(0,.14,.62);mo.add(grip);
+    mo.position.set(0,.02,-HL-.02);mo.traverse(o=>{if(o.isMesh)o.castShadow=true});B.add(mo);B.userData.motor={mo,prop}}
+   const rp=new T.Mesh(new T.TorusGeometry(.13,.03,6,16),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));rp.rotation.x=PI/2;rp.position.set(.12,-.19,HL*.55);B.add(rp);{const tk=new T.Mesh(new T.BoxGeometry(.24,.2,.34),new T.MeshStandardMaterial({color:0xa8281f,roughness:.5,metalness:.2}));tk.position.set(-.16,-.12,-HL*.62);B.add(tk);const tc=new T.Mesh(new T.CylinderGeometry(.03,.03,.04,8),new T.MeshStandardMaterial({color:0x222,roughness:.6}));tc.position.set(-.16,0,-HL*.62+.08);B.add(tc)}
    return B};
  BOATS.length=0;for(const[lx,lz,yw,col,len]of[[1.75,11.8,.06,0x41604a,3.6],[-1.8,14.2,-.12,0xb9b2a2,3.2]]){const b=mkBoat(col,len);b.position.set(lx,0,lz);b.rotation.y=yw;g.add(b);g.updateMatrixWorld(true);const wp0=new T.Vector3();b.getWorldPosition(wp0);g.remove(b);S.add(b);b.position.copy(wp0);const wy0=g.rotation.y+yw;b.rotation.set(0,wy0,0);const B0={b,lx,lz,yw,ph:Math.random()*6,len,x:wp0.x,z:wp0.z,wy:wy0,x0:wp0.x,z0:wp0.z,v:0};BOATS.push(B0);
   // a slack mooring line from the bow to the nearest post
   const px=Math.sign(lx)*.8,pz=Math.round((lz+len*.45)/1.4)*1.4,bx=lx+Math.sin(yw)*len*.45,bz=lz+Math.cos(yw)*len*.45,c=new T.CatmullRomCurve3([new T.Vector3(px,.32,pz),new T.Vector3((px+bx)/2,-.12,(pz+bz)/2),new T.Vector3(bx,-.05,bz)]);{const rope=new T.Mesh(new T.TubeGeometry(c,12,.012,4),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));g.add(rope);B0.rope=rope}}
- for(const B of BOATS)B.b.traverse(o=>{if(o.isGroup&&o.children.length===2&&o.children[0].geometry&&o.children[0].geometry.type==='CylinderGeometry')(B.oars||(B.oars=[])).push(o)})}
-function boatTick(t){for(const B of BOATS){const k=B.ph,rid=BOATR.cur()===B;B.b.position.set(B.x,-.12+.035*Math.sin(t*1.1+k)+.012*Math.sin(t*2.7+k*2)-(rid?.04:0),B.z);B.b.rotation.z=.035*Math.sin(t*.9+k)+(rid?BOATR.lean():0);B.b.rotation.x=.02*Math.sin(t*.7+k*1.7)-(rid?Math.min(.05,Math.abs(B.v)*.02):0);B.b.rotation.y=B.wy+(rid?0:.025*Math.sin(t*.25+k));
+ for(const B of BOATS)B.mot=B.b.userData.motor}
+function boatTick(t){for(const B of BOATS){const k=B.ph,rid=BOATR.cur()===B;B.b.position.set(B.x,-.12+.035*Math.sin(t*1.1+k)+.012*Math.sin(t*2.7+k*2)-(rid?.04:0),B.z);B.b.rotation.z=.035*Math.sin(t*.9+k)+(rid?BOATR.lean():0);B.b.rotation.x=.02*Math.sin(t*.7+k*1.7)-(rid?Math.min(.085,Math.max(0,B.v)*.014)+(B.v>2?.006*Math.sin(t*17):0):0);B.b.position.y+=rid?Math.min(.07,Math.max(0,B.v)*.008):0;B.b.rotation.y=B.wy+(rid?0:.025*Math.sin(t*.25+k));
   if(B.rope)B.rope.visible=Math.hypot(B.x-B.x0,B.z-B.z0)<.8}}
 // ---- rowing: E by a boat to climb in; W/S row forward and back, A/D turn; E again to climb out onto the dock, the shore or into the water
 const BOATR=(()=>{let R=null,lt=performance.now(),eWas=false,ph=0;
  const near=()=>{if(!started||ended||pl.dead||ARCON||(MAN&&MAN.on)||(typeof PKL!=='undefined'&&PKL.driving()))return null;let best=null,bd=2.8;for(const B of BOATS){const d=Math.hypot(B.x-pl.x,B.z-pl.z);if(d<bd&&pl.y<.9){bd=d;best=B}}return best};
  const seat=B=>{const z=-B.len*.18;return[B.x+Math.sin(B.wy)*z,B.z+Math.cos(B.wy)*z]};
- function enter(B){R={B};B.v=0;slot===0&&setCam(false);mapUp=false;gunAim=false;pl.vx=pl.vz=pl.vy=0;pl.dv=0;wyaw=B.wy+PI;wp=-.08;toast('🚣 W/S to row, A/D to turn. E to climb out.')}
- function exit(){if(!R)return;const B=R.B;R=null;B.v=0;
+ function enter(B){R={B};B.v=0;slot===0&&setCam(false);mapUp=false;gunAim=false;pl.vx=pl.vz=pl.vy=0;pl.dv=0;wyaw=B.wy+PI;wp=-.08;toast('🚤 W to throttle, S to reverse, A/D to steer. E to climb out.');eng(true)}
+ function exit(){if(!R)return;const B=R.B;R=null;B.v=0;eng(false);
   // step onto the dock if it is right there, otherwise the nearest dry ground, otherwise into the water beside the boat
   const D=DOCK;if(D){const dx=B.x-D.x,dz=B.z-D.z,lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;if(Math.abs(lx)<4.5&&lz>-1&&lz<16){const q=Math.max(.5,Math.min(14.6,lz));pl.x=D.x+0*D.c+q*D.s;pl.z=D.z-0*D.s+q*D.c;pl.y=GH(pl.x,pl.z)+.05;return}}
   for(let r=1.5;r<9;r+=.5)for(let a=0;a<6.28;a+=.4){const x=B.x+Math.cos(a)*r,z=B.z+Math.sin(a)*r;if(gy(x,z)>WATER+.05){pl.x=x;pl.z=z;pl.y=gy(x,z);return}}
@@ -613,17 +628,23 @@ const BOATR=(()=>{let R=null,lt=performance.now(),eWas=false,ph=0;
  function step(){const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;if(!R)return;const B=R.B,k=keys,t=n*.001;
   if(pl.dead||ended){exit();return}
   const iz=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-(typeof jy==='number'?jy:0),ix=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+(typeof jx==='number'?jx:0);
-  B.v+=(iz>0?1.5*iz:iz<0?1.1*iz:0)*dt;B.v*=Math.exp(-.55*dt);B.v=Math.max(-1.3,Math.min(2.7,B.v));
-  const tr=-ix*(.45+.35*Math.min(1,Math.abs(B.v)))*dt;B.wy+=tr;wyaw+=tr;
+  R.th=(R.th||0)+(iz-(R.th||0))*Math.min(1,dt*3);B.v+=(R.th>0?6.2*R.th*(1-Math.max(0,B.v)/12):R.th*3.2)*dt;B.v*=Math.exp(-(B.v>0?.2:.9)*dt);B.v=Math.max(-2.8,Math.min(11,B.v));
+  R.st=(R.st||0)+(ix-(R.st||0))*Math.min(1,dt*5);const tr=-R.st*(.35+.9*Math.min(1,Math.abs(B.v)/4))*Math.sign(B.v||1)*dt;B.wy+=tr;wyaw+=tr;eng(true,Math.abs(R.th),Math.abs(B.v));
   const nx=B.x+Math.sin(B.wy)*B.v*dt,nz=B.z+Math.cos(B.wy)*B.v*dt,bow=1.6*Math.sign(B.v||1),bx=nx+Math.sin(B.wy)*bow,bz=nz+Math.cos(B.wy)*bow;
-  if(WATER-gy(bx,bz)>.3&&WATER-gy(nx,nz)>.3&&!blockedDock(bx,bz)){B.x=nx;B.z=nz}else{if(Math.abs(B.v)>.8)sfx('wood',.5);B.v*=-.25}
-  if(iz||ix){ph+=dt*(3.4+Math.abs(B.v));if(Math.abs(B.v)>.3){R.wk=(R.wk||0)-dt;if(R.wk<0){R.wk=.35;try{RIP.add(B.x-Math.sin(B.wy)*1.6,B.z-Math.cos(B.wy)*1.6,.5+Math.abs(B.v)*.2);for(const sd of[-1,1])RIP.add(B.x+Math.cos(B.wy)*sd*1.2,B.z-Math.sin(B.wy)*sd*1.2,.35)}catch(e){}}}}
-  for(const o of B.oars||[]){const sd=Math.sign(o.position.x)||1,a=(iz||ix)?ph:0;o.rotation.set((iz||ix)?.25*Math.sin(a)+.15:0,sd*((iz||ix)?.9+.55*Math.cos(a):.08),(iz||ix)?-sd*.35:0)}
+  if(WATER-gy(bx,bz)>.3&&WATER-gy(nx,nz)>.3&&!blockedDock(bx,bz)){B.x=nx;B.z=nz}else{if(Math.abs(B.v)>.8)sfx('wood',Math.min(1,.4+Math.abs(B.v)*.08));B.v*=-.25}
+  ph+=dt*(14+Math.abs(R.th)*55);if(B.mot){B.mot.prop.rotation.z=ph;B.mot.mo.rotation.y=R.st*.45;B.mot.mo.position.x=.004*Math.sin(t*60)}
+  if(Math.abs(B.v)>.4){R.wk=(R.wk||0)-dt*Math.max(1,Math.abs(B.v)/2.5);if(R.wk<0){R.wk=.3;try{const bk=B.len/2+.3;RIP.add(B.x-Math.sin(B.wy)*bk,B.z-Math.cos(B.wy)*bk,.5+Math.abs(B.v)*.12);if(B.v>1.5)for(const sd of[-1,1])RIP.add(B.x+Math.sin(B.wy)*1.2+Math.cos(B.wy)*sd*.7,B.z+Math.cos(B.wy)*1.2-Math.sin(B.wy)*sd*.7,.3+B.v*.05)}catch(e){}}}
   const[sx,sz]=seat(B);pl.x=sx;pl.z=sz;pl.y=B.b.position.y+.05;pl.vx=pl.vz=pl.vy=0;pl.ground=true;
-  wp=Math.max(-1.2,Math.min(1.1,wp));cam.rotation.set(wp,wyaw,B.b.rotation.z*.6,'YXZ');cam.position.set(pl.x,pl.y+.95,pl.z);cp.copy(cam.position)}
+  wp=Math.max(-1.2,Math.min(1.1,wp));const sh=Math.max(0,B.v)*.0012;cam.rotation.set(wp+B.b.rotation.x*.7+(Math.random()-.5)*sh,wyaw,B.b.rotation.z*.6,'YXZ');cam.position.set(pl.x,pl.y+.95+(Math.random()-.5)*sh*2,pl.z);cp.copy(cam.position)}
+ const B_v=()=>R?R.B.v:0;let EN=null;
+ function eng(on,th=0,v=0){try{if(!AC)return;if(!on){if(EN){const t=AC.currentTime;EN.g.gain.setTargetAtTime(0,t,.15);const e=EN;EN=null;setTimeout(()=>{try{e.o.stop();e.l.stop();e.n.stop()}catch(_){}},900)}return}
+  if(!EN){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),am=AC.createGain(),n=AC.createBufferSource(),nf=AC.createBiquadFilter(),ng=AC.createGain();
+   o.type='sawtooth';o.frequency.value=38;f.type='lowpass';f.frequency.value=380;f.Q.value=3;l.type='square';l.frequency.value=19;lg.gain.value=.35;am.gain.value=.65;l.connect(lg);lg.connect(am.gain);
+   o.connect(f);f.connect(am);n.buffer=NB;n.loop=true;nf.type='bandpass';nf.frequency.value=900;nf.Q.value=.8;ng.gain.value=.12;n.connect(nf);nf.connect(ng);ng.connect(am);am.connect(g);g.gain.value=0;g.connect(AC.destination);o.start();l.start();n.start();EN={o,f,g,l,n,nf,ng}}
+  const t=AC.currentTime,r=th*.7+Math.min(1,v/11)*.5;EN.o.frequency.setTargetAtTime(38+r*70,t,.12);EN.l.frequency.setTargetAtTime(19+r*35,t,.12);EN.f.frequency.setTargetAtTime(380+r*900,t,.12);EN.nf.frequency.setTargetAtTime(900+r*1400,t,.12);EN.ng.gain.setTargetAtTime(.1+r*.25,t,.12);EN.g.gain.setTargetAtTime(.11+r*.13,t,.1)}catch(e){}}
  const blockedDock=(x,z)=>{const D=DOCK;if(!D)return false;const dx=x-D.x,dz=z-D.z,lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;return Math.abs(lx)<1.05&&lz>-.5&&lz<15.2};
  addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat)return;if(R){exit();e.stopImmediatePropagation();return}const B=near();if(B&&walk){enter(B);e.stopImmediatePropagation()}},true);
- return{on:()=>!!R,cur:()=>R&&R.B,step,exit,lean:()=>R?Math.max(-.06,Math.min(.06,(keys.KeyA?.04:0)-(keys.KeyD?.04:0))):0,prompt:()=>R?'[E] Climb out of the boat':near()?'[E] Get in the rowboat':null,
+ return{on:()=>!!R,cur:()=>R&&R.B,step,exit,lean:()=>R?-(R.st||0)*Math.min(.09,.02+Math.abs(B_v())*.008):0,prompt:()=>R?'[E] Climb out of the boat':near()?'[E] Get in the motorboat':null,
   net:()=>R?{i:BOATS.indexOf(R.B),x:Math.round(R.B.x*100)/100,z:Math.round(R.B.z*100)/100,y:Math.round(R.B.wy*100)/100}:null,
   remote:(i,x,z,y)=>{const B=BOATS[i|0];if(!B||(R&&R.B===B)||![x,z,y].every(isFinite))return;B.x+=(x-B.x)*.3;B.z+=(z-B.z)*.3;B.wy=y}}})();
 function boatCollide(){if(!BOATS.length||ARCON||(MAN&&MAN.on)||BOATR.on()||pl.y>.6)return;for(const B of BOATS)for(const f of[-.32,0,.32]){const cx=B.x+Math.sin(B.wy)*B.len*f,cz=B.z+Math.cos(B.wy)*B.len*f,qx=pl.x-cx,qz=pl.z-cz,d=Math.hypot(qx,qz),r=.85;if(d<r&&d>1e-4){pl.x=cx+qx/d*r;pl.z=cz+qz/d*r}}}
