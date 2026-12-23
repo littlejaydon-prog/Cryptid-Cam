@@ -1556,7 +1556,7 @@ const fl2=new T.SpotLight(0xfff2d8,0,55,.45,.6,1.3);fl2.position.set(.12,-.1,0);
 // ---- Eclipse: a pulse of darkness rolls out from where it was cast across the whole map. Everything that stands still (terrain,
 // trees, rocks, buildings, water) vanishes as the wave reaches it, until nothing is left but black. Releasing the Eclipse pulls the
 // wave back in and the world returns. Anything that moves (players, creatures, effects) is left alone.
-const FLATR=(()=>{const seen=new Map();let prep=0,ph='off',t=0,t0=0,lastK=0,Rin=0;const RMAX=2700,TOUT=6.5,MD=new T.Vector3(0,.4,-1).normalize(),PZ={value:new T.Vector4(0,0,0,0)};
+const FLATR=(()=>{const seen=new Map();let armed=true,prep=0,ph='off',t=0,t0=0,lastK=0,Rin=0;const RMAX=2700,TOUT=6.5,MD=new T.Vector3(0,.4,-1).normalize(),PZ={value:new T.Vector4(0,0,0,0)};
   // the black ground left behind (only inside the wave)
   const pm=new T.ShaderMaterial({fog:false,uniforms:{P:PZ},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
    fragmentShader:'uniform vec4 P;varying vec3 vW;void main(){if(distance(vW.xz,P.xy)>P.z)discard;gl_FragColor=vec4(0.,0.,0.,1.);}'});
@@ -1584,8 +1584,10 @@ const FLATR=(()=>{const seen=new Map();let prep=0,ph='off',t=0,t0=0,lastK=0,Rin=
     // the phases: off -> out (the wave rolls outward) -> done (all dark) -> in (released: the wave pulls back) -> off
     // teach the materials during the cutscene, so the one-off shader rebuild happens while the camera is busy
     if(ph==='off'){let c=false;try{c=SHP.cine()}catch(e){}if(c&&!prep){prep=1;t0=n;start()}else if(!c&&!FLATK)prep=0}
-    if(ph==='off'&&FLATK>0){ph='out';t=0;t0=n;PULSE.x=pl.x;PULSE.y=pl.z;try{const c=SHP._cs&&SHP._cs();if(c){PULSE.x=c.x0;PULSE.y=c.z0}}catch(e){}start();try{boom()}catch(e){}}
+    if(FLATK<=0)armed=true;
+    if(ph==='off'&&FLATK>0&&armed){armed=false;ph='out';t=0;t0=n;PULSE.x=pl.x;PULSE.y=pl.z;try{const c=SHP._cs&&SHP._cs();if(c){PULSE.x=c.x0;PULSE.y=c.z0}}catch(e){}start();try{boom()}catch(e){}}
     if((ph==='out'||ph==='done')&&FLATK<lastK-1e-4&&FLATK<.97){ph='in';Rin=PULSE.z}
+    else if(ph==='in'&&FLATK>lastK+1e-4){ph='out';t=TOUT*Math.pow(Math.min(1,PULSE.z/RMAX),1/1.7)}
     lastK=FLATK;
     if(ph==='out'){t+=dt;const u=Math.min(1,t/TOUT);PULSE.z=Math.max(.5,RMAX*Math.pow(u,1.7));if(u>=1)ph='done'}
     else if(ph==='done')PULSE.z=RMAX;
