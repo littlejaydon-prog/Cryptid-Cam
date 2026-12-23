@@ -97,7 +97,7 @@ body.viewing #hb,body.viewing #obj,body.viewing #clock,body.viewing #ui,body.vie
 <script>
 let MASTER=null,VOL=.8,SENS=1;
 function inW(x,z,m){return ARCON?arcLand(x,z,m):Math.hypot(x,z)<WB-m}
-var WATERK=['ln','kp','by'],WMON=()=>WATERK.includes(MON),NETTP=0,BOATS=[],BODY={h:1,w:1},HANDK=null,TERR=null,DOCK=null,vmMpFr=null,vmPaper=[],vmRd=null;function HOME(){return!!(TERR&&TERR.home())}
+var WATERK=['ln','kp','by'],WMON=()=>WATERK.includes(MON),NETTP=0,BOATS=[],BODY={h:1,w:1,a:30},HANDK=null,TERR=null,DOCK=null,vmMpFr=null,vmPaper=[],vmRd=null;function HOME(){return!!(TERR&&TERR.home())}
 var FGUN=0,WCLOSE=0,SKB=new Map(),SKH=new Map(),VHALL=null,PKLR=false,TREM=0,EVFL=1,EVTB=0,EVCD=0,WB=1150,LAIR=null,PKT={on:false},MAN=null,KAT=null,MAP='woods',SHOPFL=1,SHOPCH=0,SHOP=null,SHOPLENS=1,SHOPRUN=1,MAGSZ=8;try{const m0=localStorage.getItem('bnwMap');if(m0==='mansion'||m0==='arctic')MAP=m0}catch(e){} // PKT: the Wendigo's endless hallway (a pocket far outside the world) // world radius the player can roam; creature lairs (filled in further down)
 function proSetVol(v){VOL=v;if(MASTER)MASTER.gain.value=v;for(const i of['volS','pVol']){const e=document.getElementById(i);if(e)e.value=Math.round(v*100)}}
 function proSetSens(v){SENS=v;for(const i of['senS','pSen']){const e=document.getElementById(i);if(e)e.value=Math.round(v*100)}}
@@ -1377,7 +1377,7 @@ const A=pl.sprint?.065:.03,bobY=(.5-Math.abs(Math.cos(pl.phase)))*A*pl.amp,bobX=
 pl.dip*=Math.exp(-dt*7);pl.rollS+=(-ix*.015-pl.rollS)*Math.min(1,dt*6);
 const idle=Math.sin(t*1.3)*.004*(1-pl.amp),sw=swim?Math.sin(t*1.7)*.04:0;
 cam.rotation.set(wp-Math.abs(Math.cos(pl.phase))*(pl.sprint?.012:.005)*pl.amp,wyaw,roll+pl.rollS,'YXZ');
-cam.position.set(pl.x+rx*bobX,pl.y+1.7*BODY.h-pl.crouch*.6+bobY+idle+sw-pl.dip,pl.z+rz*bobX);if(TREM>.002){cam.rotation.z+=(Math.random()-.5)*TREM*.035;cam.rotation.x+=(Math.random()-.5)*TREM*.02;cam.position.y+=(Math.random()-.5)*TREM*.04;TREM*=Math.exp(-dt*7)}else TREM=0;
+cam.position.set(pl.x+rx*bobX,pl.y+1.7*BODY.h*AGEK(BODY.a).h-pl.crouch*.6*Math.min(1,BODY.h*AGEK(BODY.a).h)+bobY+idle+sw-pl.dip,pl.z+rz*bobX);if(TREM>.002){cam.rotation.z+=(Math.random()-.5)*TREM*.035;cam.rotation.x+=(Math.random()-.5)*TREM*.02;cam.position.y+=(Math.random()-.5)*TREM*.04;TREM*=Math.exp(-dt*7)}else TREM=0;
 pl.fov+=(((camUp&&rv>.5)?zFov:gE>.5?50:72+(pl.sprint?9:0))-pl.fov)*Math.min(1,dt*(camUp?9:5));if(Math.abs(cam.fov-pl.fov)>.05){cam.fov=pl.fov;cam.updateProjectionMatrix()}
 cp.copy(cam.position);if(hudB){hudB.style.width=pl.stam*100+'%';hudB.style.background=pl.exh?'#e07a5a':'#d8e6c8'}}
 const toggleFly=()=>{fly=!fly;document.getElementById('x').textContent='Fly: '+(fly?'on':'off');if(fly)cp.copy(cam.position);else{pl.x=cp.x;pl.z=cp.z;pl.y=GH(pl.x,pl.z);pl.vy=0;pl.vx=pl.vz=0;pl.ground=true}};
@@ -5698,6 +5698,10 @@ const HEADSPEC=[
  ['pupil',[-.031,.017,.0806],[.0026,.0026,.0008]],['pupil',[.031,.017,.0806],[.0026,.0026,.0008]]];
 // ---- PLAYER CHARACTER: an outdoorsman in a field jacket, cargo trousers and hiking boots, with a full head.
 // The head is drawn whenever the camera is outside it (Fly mode); in first person it only casts its shadow.
+function AGEK(a){a=Math.max(1,Math.min(100,+a||30));const lt=T=>{if(a<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(a<=T[i][0]){const[x0,y0]=T[i-1],[x1,y1]=T[i];return y0+(y1-y0)*(a-x0)/(x1-x0)}return T[T.length-1][1]};
+ return{h:lt([[1,.46],[2,.52],[4,.61],[7,.71],[10,.8],[13,.89],[16,.97],[19,1],[60,1],[80,.97],[100,.93]]),hd:lt([[1,1.68],[3,1.48],[6,1.3],[10,1.16],[14,1.06],[18,1]]),
+  w:lt([[1,1.18],[3,1.08],[7,.93],[12,.9],[17,.96],[20,1]]),g:lt([[38,0],[48,.2],[58,.45],[68,.72],[78,.92],[88,1]]),st:lt([[58,0],[72,.1],[85,.22],[100,.34]])}}
+function ageName(a){return a<2?'Baby':a<4?'Toddler':a<13?'Kid':a<20?'Teen':a<40?'Adult':a<60?'Middle-aged':a<80?'Older':'Elderly'}
 const PCH=(function(THREE,GAME){
 const fab=(c,f=380)=>new THREE.MeshStandardMaterial({color:c,roughness:.92,metalness:0,side:THREE.DoubleSide,onBeforeCompile:skinShade({f,a:.14,d:.0001,w:0,m:0})});
 const jacket=fab(0x434b35),jacketD=fab(0x353c2a),pants=fab(0x4a4338,320),pantsD=fab(0x3b352c,320),tee=fab(0x8a8578,420),strap=fab(0x2b2b26,200);
@@ -5706,7 +5710,7 @@ const boot=new THREE.MeshStandardMaterial({color:0x5b3c23,roughness:.55,onBefore
  lace=new THREE.MeshStandardMaterial({color:0x2a2219,roughness:.8}),metal=new THREE.MeshStandardMaterial({color:0x8d8b86,metalness:.85,roughness:.35});
 const hm=(c,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
 const HM={face:hm(0xffffff,.55,{vertexColors:true}),ear:hm(0x6a4230,.55),eye:hm(0xe4ddd2,.12),iris:hm(0x45627a,.1),lid:hm(0x5e3a2a,.55),lash:hm(0x1d140e,.8),hair:hm(0x2b1d13,.85),pupil:hm(0x080808,.05),cap:fab(0x3a4030,300),capB:fab(0x2c3124,300),neck:hm(0x6a4230,.55),shEye:(()=>{const m=new THREE.MeshBasicMaterial({color:0xf4f4f0});m.visible=false;return m})()};
-const headMats=Object.values(HM);
+const headMats=Object.values(HM);const HAIR0=0x2b1d13,GREY=new THREE.Color(0xd2cfc8);let AGS=0;try{SKH.set(HM.hair,HAIR0)}catch(e){}
 const holder=new THREE.Group();GAME.add(holder);const root=new THREE.Group();root.rotation.order='YXZ';holder.add(root);
 let tgt=root;const off=new THREE.Vector3(),SPH=new THREE.SphereGeometry(1,24,16);
 function put(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x-off.x,y-off.y,z-off.z);tgt.add(o);return o}
@@ -5890,7 +5894,7 @@ function update(){
  legs.forEach(L=>{const ps=ph+(L.s>0?Math.PI:0);L.hip.rotation.x=-cur.hip*Math.sin(ps);L.knee.rotation.x=cur.knee*Math.max(0,Math.cos(ps-.3))+cur.hip*.08;L.ank.rotation.x=-(L.hip.rotation.x+L.knee.rotation.x)*.6});
  arms.forEach(A=>{const ps=ph+(A.s>0?Math.PI:0);A.sh.rotation.x=cur.arm*Math.sin(ps);A.el.rotation.x=-cur.elb*(.55-.45*Math.sin(ps))});
  let lo=1e9;legs.forEach(L=>{const h=L.hip.rotation.x,k=L.knee.rotation.x;lo=Math.min(lo,.85-.35*Math.cos(h)-.5*Math.cos(h+k))});
- root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean;
+ root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
  try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
@@ -5906,7 +5910,8 @@ function fix(m,c){if(SHD&&SHC.has(m)){const v=SHC.get(m);c.color.setHex(v[0]);c.
 // everything else you wear goes black too (boots' soles, buckles, laces, the knife, the watch): only the outfit's own colours are left to the outfit
 {const PB=[0x434b35,0x353c2a,0x4a4338,0x3b352c,0x8a8578,0x3a4030,0x2c3124,0x5b3c23];holder.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.color||m===HM.shEye||m===HM.face||SHALL.has(m)||PB.includes(m.color.getHex()))return;SHL.push(m);SHALL.add(m)})}
 const BASEC=new Map();function base(m){if(!BASEC.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;BASEC.set(m,fix(m,c))}return BASEC.get(m)}
-return{update,shadow,isShadow:()=>SHD,fix,base,affected:m=>SHALL.has(m),mats:()=>({face:HM.face,shEye:HM.shEye,all:SHALL}),rig:()=>({holder,root,legs,arms,headMats,headG})}
+function age(a){const k=AGEK(a);AGS=k.st;headG.scale.setScalar(k.hd);headG.rotation.x=k.st*.9;const c=new THREE.Color(HAIR0).lerp(GREY,k.g);if(SHD&&SHC.has(HM.hair))SHC.get(HM.hair)[0]=c.getHex();else HM.hair.color.copy(c)}
+return{update,shadow,age,isShadow:()=>SHD,fix,base,affected:m=>SHALL.has(m),mats:()=>({face:HM.face,shEye:HM.shEye,all:SHALL,hair:HM.hair,hair0:HAIR0,grey:GREY}),rig:()=>({holder,root,legs,arms,headMats,headG})}
 })(T,S);
 
 
@@ -7823,9 +7828,10 @@ const SKIN=(function(){
  let mix=LS('bnwMix',null),part='all';
  // body shape: height (shorter–taller) and build (skinnier–fatter)
  const BH=[.85,1.15],BW=[.72,1.4],clampB=b=>({h:Math.max(BH[0],Math.min(BH[1],+b.h||1)),w:Math.max(BW[0],Math.min(BW[1],+b.w||1))});
- function loadBody(){const b=clampB(LS('bnwBody',{h:1,w:1}));BODY.h=b.h;BODY.w=b.w;applyBody()}
- function applyBody(){try{PCH.rig().holder.scale.set(BODY.w,BODY.h,BODY.w)}catch(e){}}
- function setBody(k,v){BODY[k]=v;const b=clampB(BODY);BODY.h=b.h;BODY.w=b.w;SV('bnwBody',{h:+BODY.h.toFixed(3),w:+BODY.w.toFixed(3)});applyBody()}
+ const clampA=v=>Math.max(1,Math.min(100,Math.round(+v||30)));
+ function loadBody(){const r=LS('bnwBody',{h:1,w:1}),b=clampB(r);BODY.h=b.h;BODY.w=b.w;BODY.a=clampA(r&&r.a);applyBody()}
+ function applyBody(){const k=AGEK(BODY.a);try{PCH.rig().holder.scale.set(BODY.w*k.h*k.w,BODY.h*k.h,BODY.w*k.h*k.w);PCH.age(BODY.a)}catch(e){}}
+ function setBody(k,v){BODY[k]=v;const b=clampB(BODY);BODY.h=b.h;BODY.w=b.w;BODY.a=clampA(BODY.a);SV('bnwBody',{h:+BODY.h.toFixed(3),w:+BODY.w.toFixed(3),a:BODY.a});applyBody()}
  const def=id=>L.find(s=>s.id===id)||L[0];
  // hats that aren't part of an outfit: none at all, and a rainbow propeller cap
  const HATS=[{id:'nohat',n:'No hat',d:'Bare-headed. Nothing between you and the night air.',free:1,c:[0,0,0,0,0,0xc99a78,0xc99a78,0]},{id:'propeller',n:'Propeller Cap',d:'A rainbow cap with a spinning propeller on top. Whatever is out there will hear you coming. Or laugh.',free:1,c:[0,0,0,0,0,0xd42020,0x138a3a,0]}];
@@ -7893,7 +7899,7 @@ const SKIN=(function(){
   if(pc==='all'){cur=id;mix=null}else{const P=parts();P[pc]=id;if(P.hat===P.top&&P.top===P.legs){cur=P.hat;mix=null}else mix=P}
   SV('bnwSkin',cur);SV('bnwMix',mix);apply(parts());render();return true}
  // what other players and your body are sent: one outfit id, or "shirt,legs,hat"
- function code(){const P=parts(),base=P.hat===P.top&&P.top===P.legs?P.top:P.top+','+P.legs+','+P.hat;return Math.abs(BODY.h-1)<.005&&Math.abs(BODY.w-1)<.005?base:base+'|'+BODY.h.toFixed(2)+','+BODY.w.toFixed(2)}
+ function code(){const P=parts(),base=P.hat===P.top&&P.top===P.legs?P.top:P.top+','+P.legs+','+P.hat;return Math.abs(BODY.h-1)<.005&&Math.abs(BODY.w-1)<.005&&BODY.a===30?base:base+'|'+BODY.h.toFixed(2)+','+BODY.w.toFixed(2)+(BODY.a!==30?','+BODY.a:'')}
  function buy(id){const s=def(id);if(!s.buy||own.includes(id))return false;if(SHOP.cash()<s.buy)return false;SHOP.pay(-s.buy);own.push(id);SV('bnwSkins',own);wear(id);return true}
  // a small drawing of the outfit
  const hx=n=>'#'+n.toString(16).padStart(6,'0');
@@ -7910,7 +7916,7 @@ const SKIN=(function(){
   const box3=new T.Box3().setFromObject(fig),hgt=Math.max(1.2,box3.max.y-box3.min.y)/(fig.scale.y||1)*1.24,cy=box3.min.y+hgt*.47;const cm=new T.PerspectiveCamera(30,w/h,.05,50);cm.position.set(0,cy+.1,hgt*1.95);cm.lookAt(0,cy,0);fl.position.y=box3.min.y+.003;shp.position.y=box3.min.y+.004;
   const P={r,sc,fig,cm,hm,yaw:.5,drag:null,lt:performance.now(),raf:0,hc:P0caps};PV=P;const cv=r.domElement;cv.style.touchAction='none';cv.style.cursor='grab';
   cv.onpointerdown=e=>{P.drag=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};cv.onpointermove=e=>{if(P.drag==null)return;P.yaw+=(e.clientX-P.drag)*.012;P.drag=e.clientX};cv.onpointerup=cv.onpointercancel=()=>{P.drag=null;cv.style.cursor='grab';P.idle=performance.now()};
-  const loop=()=>{if(PV!==P)return;P.raf=requestAnimationFrame(loop);const n=performance.now(),dt=Math.min(.05,(n-P.lt)/1000);P.lt=n;if(P.drag==null&&n-(P.idle||0)>1500)P.yaw+=dt*.45;fig.rotation.y=P.yaw;fig.scale.set(BODY.w,BODY.h,BODY.w);{const H=P.hc,sp=isModelHat(hatMode);for(const m of H.fCaps)m.visible=!sp;const src=hatObj[hatMode];if(src&&!H.fProp.find(g=>g.name===src.name)){const c=src.clone(true);c.position.copy(src.position);const par=H.fCaps.length?H.fCaps[0].parent:null;if(par){par.add(c);H.fProp.push(c)}}for(const g of H.fProp){g.visible=!!src&&g.name===src.name;const b=g.getObjectByName('propBlades');if(b)b.rotation.y+=dt*14}}fig.position.y=.006*Math.sin(n*.0016);
+  const loop=()=>{if(PV!==P)return;P.raf=requestAnimationFrame(loop);const n=performance.now(),dt=Math.min(.05,(n-P.lt)/1000);P.lt=n;if(P.drag==null&&n-(P.idle||0)>1500)P.yaw+=dt*.45;fig.rotation.y=P.yaw;{const k=AGEK(BODY.a),z=.45+.55*Math.max(.4,BODY.h*k.h);fig.scale.set(BODY.w*k.h*k.w,BODY.h*k.h,BODY.w*k.h*k.w);const fh=P.fh||(P.fh=fig.getObjectByName('pchHead'));if(fh){fh.scale.setScalar(k.hd);fh.rotation.x=k.st*.9}const fr=fig.children[0];if(fr)fr.rotation.x=k.st*.3;cm.position.set(0,(cy+.1-box3.min.y)*z+box3.min.y,hgt*1.95*z);cm.lookAt(0,(cy-box3.min.y)*z+box3.min.y,0)}{const H=P.hc,sp=isModelHat(hatMode);for(const m of H.fCaps)m.visible=!sp;const src=hatObj[hatMode];if(src&&!H.fProp.find(g=>g.name===src.name)){const c=src.clone(true);c.position.copy(src.position);const par=H.fCaps.length?H.fCaps[0].parent:null;if(par){par.add(c);H.fProp.push(c)}}for(const g of H.fProp){g.visible=!!src&&g.name===src.name;const b=g.getObjectByName('propBlades');if(b)b.rotation.y+=dt*14}}fig.position.y=.006*Math.sin(n*.0016);
    const W=box.clientWidth,H=box.clientHeight;if(W&&H&&(W!==P.w||H!==P.h)){P.w=W;P.h=H;r.setSize(W,H);cm.aspect=W/H;cm.updateProjectionMatrix()}r.render(sc,cm)};loop()}
  function pvStop(){const P=PV;if(!P)return;PV=null;cancelAnimationFrame(P.raf);for(const[m,c,d]of P.hm){m.colorWrite=c;m.depthWrite=d}try{P.r.dispose();P.r.forceContextLoss&&P.r.forceContextLoss()}catch(e){}P.r.domElement.remove();sel=null;apply(parts());render()}
  setInterval(()=>{const pane=document.getElementById('tsPane'),on=!started&&!!document.querySelector('#tsPane.open .ts-sec.on[data-sec="outfit"]');if(pane)pane.classList.toggle('wide',on);if(on&&!PV)pvStart();else if(!on&&PV)pvStop()},200);
@@ -7952,15 +7958,16 @@ const SKIN=(function(){
  function bRender(el){el.style.display='block';el.className='bd';const pc=(v,a)=>Math.round((v-1)/(v<1?1-a[0]:a[1]-1)*100);
   el.innerHTML=`<div class="bd-row"><div class="bd-l"><b>Height</b><span id="bdHv"></span></div><div class="bd-s"><i>Shorter</i><input id="bdH" type="range" min="${BH[0]}" max="${BH[1]}" step="0.01" value="${BODY.h}"><i>Taller</i></div></div>
   <div class="bd-row"><div class="bd-l"><b>Build</b><span id="bdWv"></span></div><div class="bd-s"><i>Skinnier</i><input id="bdW" type="range" min="${BW[0]}" max="${BW[1]}" step="0.01" value="${BODY.w}"><i>Fatter</i></div></div>
-  <button class="bd-reset" id="bdR">Reset to normal</button><p class="bd-note">Your eyes sit higher or lower to match your height. Other players see your shape in multiplayer.</p>`;
-  const lab=()=>{const h=Math.round(170*BODY.h),hp=pc(BODY.h,BH),wp=pc(BODY.w,BW);document.getElementById('bdHv').textContent=`${Math.floor(h/30.48)}′${Math.round((h/2.54)%12)}″ · ${h} cm`;document.getElementById('bdWv').textContent=wp===0?'Average':wp<0?(wp<-60?'Very skinny':'Skinny'):(wp>60?'Very heavy':'Heavy');info()};
-  const H=document.getElementById('bdH'),W=document.getElementById('bdW');H.oninput=()=>{setBody('h',+H.value);lab()};W.oninput=()=>{setBody('w',+W.value);lab()};
-  document.getElementById('bdR').onclick=()=>{setBody('h',1);setBody('w',1);render()};lab()}
+  <div class="bd-row"><div class="bd-l"><b>Age</b><span id="bdAv"></span></div><div class="bd-s"><i>1</i><input id="bdA" type="range" min="1" max="100" step="1" value="${BODY.a}"><i>100</i></div></div>
+  <button class="bd-reset" id="bdR">Reset to normal</button><p class="bd-note">Your eyes sit higher or lower to match your height and age. Children have smaller bodies and bigger heads; hair greys from your 40s and your back stoops in old age. Other players see your shape and age in multiplayer.</p>`;
+  const lab=()=>{const h=Math.round(170*BODY.h*AGEK(BODY.a).h),hp=pc(BODY.h,BH),wp=pc(BODY.w,BW);document.getElementById('bdHv').textContent=`${Math.floor(h/30.48)}′${Math.round((h/2.54)%12)}″ · ${h} cm`;document.getElementById('bdWv').textContent=wp===0?'Average':wp<0?(wp<-60?'Very skinny':'Skinny'):(wp>60?'Very heavy':'Heavy');document.getElementById('bdAv').textContent=BODY.a+(BODY.a===1?' year old':' years old')+' · '+ageName(BODY.a);info()};
+  const H=document.getElementById('bdH'),W=document.getElementById('bdW');H.oninput=()=>{setBody('h',+H.value);lab()};W.oninput=()=>{setBody('w',+W.value);lab()};const A=document.getElementById('bdA');A.oninput=()=>{setBody('a',+A.value);lab()};
+  document.getElementById('bdR').onclick=()=>{setBody('h',1);setBody('w',1);setBody('a',30);render()};lab()}
  function render(){const el=document.getElementById('fitPick');if(!el)return;el.innerHTML='';if(part==='gad'){gRender(el);info();return}if(part==='body'){bRender(el);info();return}el.style.display='';el.className='';for(const s of(part==='hat'?[...HATS,...L]:L)){if(s.only&&!has(s))continue;const sp=isSpecial(s.id);const ok=has(s),b=document.createElement('button');b.className='fit-opt';const P=parts(),mine=part==='all'?(!mix&&s.id===cur):P[part]===s.id;b.setAttribute('aria-pressed',sel?s.id===sel:mine);const art=part==='all'?s:look(Object.assign({},P,{[part]:s.id}));if(!ok)b.classList.add('locked');
    const PN={hat:'hat',top:'shirt',legs:'legs'}[part];b.innerHTML=`<span class="fit-art">${svg(art,56)}</span><b>${s.n}${PN&&!sp?' '+PN:''}</b><i>${part==='all'||sp?s.d:'The '+PN+' from the '+s.n+' outfit.'}</i><em>${mine?'Wearing':ok?(s.free?'Free':'Unlocked'):why(s)}</em>`;b.onclick=()=>{if(has(s)){sel=null;wear(s.id,part)}else{sel=s.id;apply(part==='all'?s.id:Object.assign(parts(),{[part]:s.id}));render()}};el.appendChild(b)}info()}
  function info(){const el=document.getElementById('ldInfo');if(!el)return;const P=parts();
   document.querySelectorAll('#ldTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.p===part);b.onclick=()=>{part=b.dataset.p;if(sel){sel=null;apply(parts())}render()}});
-  if(part==='body'){el.innerHTML=`<b>Your body</b><i>Height ${Math.round(170*BODY.h)} cm<br>Build ×${BODY.w.toFixed(2)}</i><em>✓ Saved</em>`;return}
+  if(part==='body'){el.innerHTML=`<b>Your body</b><i>Height ${Math.round(170*BODY.h*AGEK(BODY.a).h)} cm<br>Build ×${BODY.w.toFixed(2)}<br>Age ${BODY.a} · ${ageName(BODY.a)}</i><em>✓ Saved</em>`;return}
   if(part==='gad'){const LO5=SHOP.lo(),IT=items();el.innerHTML=`<b>Your gear</b><i>${LO5.map((k,p)=>{const q=k?IT.find(x=>x.k===k):null;return(q?q.ic:'·')+' '+(p+1)+'. '+(q?q.n:'Empty')}).join('<br>')}</i><em>Cash ${money(SHOP.cash())}</em>`;return}
   if(sel){const s=def(sel);el.innerHTML=`<b>${s.n}${part==='all'?'':' — '+{hat:'hat',top:'shirt',legs:'legs'}[part]}</b><i>${s.d}</i><em class="lk">🔒 ${why(s)}</em>`;return}
   const same=P.hat===P.top&&P.top===P.legs;el.innerHTML=same?`<b>${def(P.top).n}</b><i>${def(P.top).d}</i><em>✓ Wearing</em>`:`<b>Custom look</b><i>🧢 Hat: ${hatDef(P.hat).n}<br>🧥 Shirt: ${def(P.top).n}<br>👖 Legs: ${def(P.legs).n}</i><em>✓ Wearing</em>`}
@@ -7985,7 +7992,7 @@ const SKIN=(function(){
  #ldInfo{padding:10px 2px 0}#ldInfo b{display:block;font:600 17px var(--sans,system-ui);color:#eef3e4}#ldInfo i{display:block;font:13px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:4px 0 6px}#ldInfo em{font:600 11px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#a8d08a}#ldInfo em.lk{color:#c8b070}
  @media (max-width:700px){.ld-l{flex:1 1 100%;position:static}#ldPrev{width:100%;height:300px}}`;document.head.appendChild(css);
  // other players' avatars wear their outfit
- const SHM={};function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=bd.length===2&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1};a.cl.scale.set(bb.w,bb.h,bb.w);id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
+ const SHM={};function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=(bd.length===2||bd.length===3)&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1},ag=bd.length===3&&isFinite(bd[2])?clampA(bd[2]):30,ak=AGEK(ag);a.cl.scale.set(bb.w*ak.h*ak.w,bb.h*ak.h,bb.w*ak.h*ak.w);if(a.pch&&a.headG){a.headG.scale.setScalar(ak.hd);a.headG.rotation.x=ak.st*.9;a.ageSt=ak.st;if(a.ageA!==ag&&a.sparts){a.ageA=ag;const SM=PCH.mats();if(!a.hairM){const P=a.sparts.find(q=>q.src===SM.hair);if(P){a.hairM=P.m0.clone();P.m0=a.hairM;if(!a.shOn)P.o.material=a.hairM}}if(a.hairM)a.hairM.color.setHex(SM.hair0).lerp(SM.grey,ak.g)}}id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
   if(a.pch&&a.sparts&&a.shOn!==!!s.sh){a.shOn=!!s.sh;const SM=PCH.mats();if(!SHM.b){SHM.b=new T.MeshStandardMaterial({color:0x050506,roughness:.97});SHM.e=new T.MeshBasicMaterial({color:0xf4f4f0})}
    for(const P of a.sparts){if(P.src===SM.shEye)P.o.material=a.shOn?SHM.e:P.m0;else if(SM.all.has(P.src))P.o.material=a.shOn?SHM.b:P.m0}}
   if(a.pch){for(const i in a.pm)a.pm[i].color.setHex(s.c[i]);const hid=q.length===3?q[2]:q[0],spc=isModelHat(hid);for(const o of a.capMs)o.visible=!spc;a.hats=a.hats||{};
