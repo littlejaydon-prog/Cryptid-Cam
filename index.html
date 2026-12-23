@@ -1342,7 +1342,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
   if(sh)hud.innerHTML=pill('I',ecl>0?'ECLIPSE · I to release':'ECLIPSE',cd.ecl,ecl>0,true)+pill('M','Shadow Step',cd.step,dash>0)+pill('P','Shadow Veil',cd.veil,veil>0)+pill('6','Umbral Bolt',cd.bolt,false)+pill('7','Shadow Grasp',cd.grasp,!!grasp)+pill('8','Nightfall',cd.night,false);
   fx.style.opacity=veil>0?1:ecl>0?.55:0}
  return{_cs:()=>cs,_ek:v=>{eK=v},tick,swap,cine:()=>!!cs,cineStep,pose,veiled:()=>veil>0||!!cs,hitDecoy:()=>{if(cs)return true;if(veil>0&&swp){endVeil(true);return true}return false},sight:()=>on(),on,ecl:()=>eK,eclipsing:()=>ecl>0,_t:{step,vanish,bolt,grab,night,eclipse,cd,cpos:()=>cpos()}}})();
-function stepPlayer(){if(pl.dead&&MP.spectating()){MP.specCam();return}if(SH.carrying()){SH.camUpdate();return}if(CRY.busy()){CRY.camUpdate();return}if(GOB.busy()){GOB.camUpdate();return}if(XM.busy()){XM.camUpdate();return}if(ANG.busy()){ANG.camUpdate();return}if(SKW.busy()){SKW.camUpdate();return}if(CR2.busy()){CR2.camUpdate();return}if(MAN&&MAN.busy()){MAN.camUpdate();lt=performance.now();return}if(PKL.driving()){PKL.drive();lt=performance.now();return}if(SHP.cine()){SHP.cineStep();lt=performance.now();return}if(BOATR.on()){BOATR.step();lt=performance.now();return}const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;const k=keys,t=n*.001;
+function stepPlayer(){if(pl.dead&&MP.spectating()){MP.specCam();return}if(SH.carrying()){SH.camUpdate();return}if(CRY.busy()){CRY.camUpdate();return}if(GOB.busy()){GOB.camUpdate();return}if(XM.busy()){XM.camUpdate();return}if(ANG.busy()){ANG.camUpdate();return}if(SKW.busy()){SKW.camUpdate();return}if(CR2.busy()){CR2.camUpdate();return}if(MAN&&MAN.busy()){MAN.camUpdate();lt=performance.now();return}if(PKL.driving()){PKL.drive();lt=performance.now();return}if(SHP.cine()){SHP.cineStep();lt=performance.now();return}if(QST.heliBusy()){QST.heliStep();lt=performance.now();return}if(BOATR.on()){BOATR.step();lt=performance.now();return}const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;const k=keys,t=n*.001;
 if(pl.dead&&pl.down){crawl(dt);return}
 if(pl.dead){pl.deathT+=dt;const e=Math.min(1,pl.deathT*1.8),tx=(KAT?KAT[0]:SH.eaten()?SH.x():bf.x)-pl.x,tz=(KAT?KAT[1]:SH.eaten()?SH.z():bf.z)-pl.z,hd=Math.max(.5,Math.hypot(tx,tz)),ay=Math.atan2(-tx,-tz);let dy=ay-wyaw;while(dy>PI)dy-=2*PI;while(dy<-PI)dy+=2*PI;wyaw+=dy*Math.min(1,dt*5);wp+=(Math.atan2(2.2-(pl.y+.35),hd)-wp)*Math.min(1,dt*3);
 cam.rotation.set(wp,wyaw,e*1.25,'YXZ');cam.position.set(pl.x,pl.y+1.7-1.4*e,pl.z);if(pl.deathT>.9){const d=document.getElementById('dead');d.style.display='flex';d.style.opacity=1}cp.copy(cam.position);return}
@@ -1383,7 +1383,7 @@ cp.copy(cam.position);if(hudB){hudB.style.width=pl.stam*100+'%';hudB.style.backg
 const toggleFly=()=>{fly=!fly;document.getElementById('x').textContent='Fly: '+(fly?'on':'off');if(fly)cp.copy(cam.position);else{pl.x=cp.x;pl.z=cp.z;pl.y=GH(pl.x,pl.z);pl.vy=0;pl.vx=pl.vz=0;pl.ground=true}};
 document.getElementById('x').onclick=toggleFly;addEventListener('keydown',e=>{if(e.code==='KeyF')toggleFly()});
 function killPlayer(quiet){
- if(typeof SHP!=='undefined'&&SHP.cine())return;
+ if(typeof SHP!=='undefined'&&SHP.cine())return;if(QST.heliBusy())return;
  if(typeof SHP!=='undefined'&&SHP.hitDecoy()){try{const q=MONS.pos();if(q)MONS.put(q.x,q.z)}catch(e){}return}
  if(pl.down&&!ended)return;   // already down: only bleeding out (or the server) ends it, so teammates really get their 30 seconds
  if(!pl.down&&!ended&&(()=>{try{return MP.on()&&MP.alivePeers()>0}catch(e){return false}})()){pl.dead=true;pl.down=true;pl.downT=DOWN_T;pl.deathT=0;pl.revP=0;pl.revSeen=false;
@@ -5932,7 +5932,7 @@ function update(){
  let lo=1e9;legs.forEach(L=>{const h=L.hip.rotation.x,k=L.knee.rotation.x;lo=Math.min(lo,.85-.35*Math.cos(h)-.5*Math.cos(h+k))});
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
- try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
+ try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}try{QST.heliPose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
@@ -7624,12 +7624,12 @@ const QST=(function(){
   const sell=()=>{if(SHOP.nPhotos())SHOP.open('Let’s see what you’ve brought me.','res')};let opts=null;
   if(G.ph&&!G.killOK&&!ended){let hn='it',bty=0,dd=false;try{hn='the '+HUNT.name();bty=HUNT.bounty();dd=HUNT.dead()}catch(e){}
    if(!dd){line+=' '+['Now you have a choice. You can go home with the photograph — nobody would blame you. Or you can finish this. If you hunt '+hn+' down, the Institute pays a bounty.','So. Have you decided? Go home, or go after '+hn+'?'][Q.ch?1:0];Q.ch=1;
-    opts=[['Go home','End the night and get paid for your photos',()=>{try{EVT.bank(true)}catch(e){}G.extract=true;endGame(true)}],['Hunt it down','Kill '+hn+' — bounty $'+bty,()=>{G.killOK=true;toast('🎯 New objective: kill '+hn+' (+$'+bty+'). It will fight back.');try{DIR.banner('HUNT IT DOWN','Kill '+hn+' · +$'+bty)}catch(e){}sell()}]].map(([a,b,f])=>[a,f,b])}}
+    opts=[['Go home','End the night and get paid for your photos',()=>{try{EVT.bank(true)}catch(e){}G.extract=true;endGame(true)}],['Hunt it down','Kill '+hn+' — bounty $'+bty,()=>{G.killOK=true;HL.req=true;toast('🎯 New objective: kill '+hn+' (+$'+bty+'). It will fight back.');try{DIR.banner('HUNT IT DOWN','Kill '+hn+' · +$'+bty)}catch(e){}sell()}]].map(([a,b,f])=>[a,f,b])}}
   DLG.say('Dr. Elaine Marsh','Cascade Cryptid Institute',line,sell,res&&res.cl,opts)}
  addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!near()||SHOP.isOpen()||DLG.isOpen()||(MAN&&MAN.on))return;sfx('wood',.2);talk()});
  // ---------------- per frame
  let lt=performance.now(),tipT=0;
- function tick(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;if(!built){build();if(!built)return}const woods=!(MAN&&MAN.on);
+ function tick(){const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;try{heliTick(dt)}catch(e){console.warn(e)}if(!built){build();if(!built)return}const woods=!(MAN&&MAN.on);
   res.cl.visible=woods;if(camp)camp.visible=woods&&!!Q.c;
   if(!woods){pe.style.display='none';return}
   // Dr. Marsh turns to face you when you come near
@@ -7695,8 +7695,163 @@ const QST=(function(){
    if(st==='cams'){let b=null,d=1e9;for(const c of CAMS)if(!c.on){const q=Math.hypot(c.x-pl.x,c.z-pl.z);if(q<d){d=q;b=c}}return b?{x:b.x,z:b.z,n:'Trail camera'}:lot}
    if(st==='holt')return{x:HS.cx,z:HS.cz,n:'Camera signal',r:HS.r};if(st==='tower')return{x:TWP[0],z:TWP[1],n:'Radio tower'};if(st==='record')return{x:RC.x,z:RC.z,n:'Recording spot',r:RC.r};
    if(/back$/.test(st))return lot;if(st==='leave'){const drv=PKL.driving&&PKL.driving();return drv?{x:PKL.exit.x,z:PKL.exit.z,n:'Exit gate'}:{x:PKL._TS.x,z:PKL._TS.z,n:'Your truck'}}return null}
+ // ---------------- THE EXTRACTION RUN: choose to hunt the creature and a military helicopter comes for you. It lands nearby, you
+ // run aboard, it flies you (with a pilot and three soldiers) to the creature, sets you all down and leaves. The soldiers fight with you.
+ const HL={req:false,on:false,ph:'',t:0,g:null,rot:null,trot:null,disc:null,spot:null,beacon:null,nav:[],pilot:null,sold:[],rs:0,snd:null,LZ:null,LZ2:null,A:null,B:null,cy:0,run:null,hy:0,gone:false,bars:null,skip:false};
+ const SEATS=[[-1.22,1.0,.95,-PI/2],[-1.22,1.0,-.25,-PI/2],[1.22,1.0,.95,PI/2]],PSEAT=[1.22,1.0,-.25,PI/2],DOOR=[3.0,0,-.25];
+ const hV=new T.Vector3(),hV2=new T.Vector3(),hQ=new T.Vector3();
+ function heliModel(){const g=new T.Group();g.rotation.order='YXZ';S.add(g);
+  const od=mat(0x5f6747,.6,{metalness:.2}),odD=mat(0x3a3f30,.7,{metalness:.2}),blk=mat(0x0c0d0b,.9),glass=new T.MeshStandardMaterial({color:0x2a3a44,roughness:.08,metalness:.6,transparent:true,opacity:.5,depthWrite:false}),
+   met=mat(0x55585a,.4,{metalness:.8}),seatM=mat(0x2a2c24,.85),wht=mat(0xd8d8d0,.6);
+  const E=(m,p,sc,r)=>{const o=add(new T.SphereGeometry(1,28,18),m,g,p,r);o.scale.set(...sc);return o},Bx=(w,h,d,m,p,r,par=g)=>add(new T.BoxGeometry(w,h,d),m,par,p,r);
+  const seg=(a,b,r0,r1,m,par=g)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=add(new T.CylinderGeometry(r1,r0,d.length(),14),m,par);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
+  // the cabin: a long rounded body with a flat floor, open side doors, a glass nose and an engine hump on top
+  E(od,[0,1.75,.35],[1.38,1.25,2.9]);Bx(2.5,.25,4.2,odD,[0,.92,.3]);
+  for(const sx of[-1,1]){Bx(.04,1.15,2.0,blk,[sx*1.3,1.62,.35]);Bx(.06,1.25,.08,od,[sx*1.31,1.62,1.38]);Bx(.06,1.25,.08,od,[sx*1.31,1.62,-.68]);Bx(.08,.06,2.1,met,[sx*1.33,2.3,.35])}
+  Bx(2.3,.08,2.1,blk,[0,1.02,.35]);Bx(1.9,.45,.5,seatM,[0,1.25,-.85]);
+  E(glass,[0,1.92,2.55],[1.12,1.0,1.25]);Bx(.1,1.0,.1,od,[0,2.05,3.2],[.5,0,0]);
+  Bx(1.4,.62,2.4,od,[0,2.95,-.3]);for(const sx of[-1,1])seg([sx*.45,2.95,-1.4],[sx*.55,3.05,-2.0],.2,.16,odD);
+  // tail boom, fins and the tail rotor
+  seg([0,2.1,-2.2],[0,2.55,-8.6],.48,.17,od);Bx(.12,1.7,1.0,od,[0,3.25,-8.45],[-.35,0,0]);Bx(2.4,.08,.65,od,[0,2.45,-7.1]);
+  const trot=new T.Group();trot.position.set(.22,3.35,-8.6);g.add(trot);for(let i=0;i<2;i++)Bx(.04,1.75,.2,odD,[0,0,0],[i*PI/2,0,0],trot);
+  // the main rotor: mast, hub, four long blades, and a faint disc when they spin fast
+  seg([0,3.2,.35],[0,3.72,.35],.12,.1,met);const rot=new T.Group();rot.position.set(0,3.75,.35);g.add(rot);add(new T.CylinderGeometry(.28,.28,.14,16),met,rot,[0,0,0]);
+  for(let i=0;i<4;i++){const b=Bx(7.3,.06,.42,odD,[0,0,0],[0,i*PI/2,0],rot);b.geometry.translate(3.65,0,0)}
+  const disc=new T.Mesh(new T.CircleGeometry(7.4,48),new T.MeshBasicMaterial({color:0x101210,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));disc.rotation.x=-PI/2;disc.position.set(0,3.76,.35);g.add(disc);
+  // skids
+  for(const sx of[-1,1]){seg([sx*1.3,.1,-1.9],[sx*1.3,.1,2.4],.06,.06,met);seg([sx*1.3,.1,2.4],[sx*1.3,.32,2.75],.06,.06,met);for(const z of[-1.1,1.6])seg([sx*1.3,.1,z],[sx*.85,1.0,z],.06,.06,met)}
+  // markings: a white tail number and a star on each side
+  for(const sx of[-1,1]){Bx(.02,.32,1.1,wht,[sx*.36,2.35,-4.8]);const st=add(new T.CircleGeometry(.32,5),wht,g,[sx*1.39,1.95,-1.25],[0,sx*PI/2,0])}
+  // lights: a searchlight under the nose, red and green running lights, a blinking red beacon on top
+  const nav=[];for(const[sx,c]of[[-1,0xff2020],[1,0x20ff40]]){const m=new T.Mesh(new T.SphereGeometry(.09,8,6),new T.MeshBasicMaterial({color:c}));m.position.set(sx*1.4,1.5,.9);g.add(m);nav.push(m)}
+  const beacon=new T.Mesh(new T.SphereGeometry(.12,8,6),new T.MeshBasicMaterial({color:0xff1a10}));beacon.position.set(0,3.32,-1.4);g.add(beacon);
+  const lamp=new T.Mesh(new T.CylinderGeometry(.14,.18,.2,12),new T.MeshBasicMaterial({color:0xfff3d6}));lamp.position.set(0,.9,2.3);g.add(lamp);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false}});disc.castShadow=false;
+  return{g,rot,trot,disc,nav,beacon}}
+ // a soldier: the same body as everyone else, in olive with a helmet, a vest and a rifle held at the chest
+ function soldier(pilot){const P=person(0x4f5a3c,0x3a4330);P.cl.scale.set(1,1,1);const hd=P.cl.getObjectByName('pchHead');if(hd){hd.scale.set(1,1,1);hd.rotation.x=0}
+  let crown=null;P.cl.traverse(o=>{if(o.userData&&o.userData.cap)o.visible=false;if(o.userData&&o.userData.crown)crown=o;if(o.name==='propCap'||o.name==='skullHelm'||o.name==='shadowHat')o.visible=false});
+  const hm=mat(0x464d36,.7),dk=mat(0x262a20,.8),gun=mat(0x1b1c1c,.45,{metalness:.6});
+  if(crown){const h=new T.Mesh(new T.SphereGeometry(1,22,12,0,PI*2,0,PI*.55),hm);h.scale.copy(crown.scale).multiplyScalar(1.16);h.scale.y*=1.05;h.position.copy(crown.position);h.position.y-=crown.scale.y*.12;crown.parent.add(h);h.castShadow=true;
+   if(pilot){const v=new T.Mesh(new T.SphereGeometry(1,16,8,-.9,1.8,PI*.38,PI*.2),new T.MeshStandardMaterial({color:0x101418,roughness:.05,metalness:.8}));v.scale.copy(h.scale).multiplyScalar(1.03);v.position.copy(h.position);v.rotation.y=0;crown.parent.add(v)}}
+  const vest=add(new T.BoxGeometry(.4,.42,.3),dk,P.rt,[0,1.2,.01]);for(const x of[-.11,0,.11])add(new T.BoxGeometry(.09,.12,.06),dk,P.rt,[x,1.1,.17]);
+  let rifle=null;if(!pilot){rifle=new T.Group();rifle.position.set(.08,1.24,.3);P.rt.add(rifle);add(new T.BoxGeometry(.06,.1,.55),gun,rifle,[0,0,.05]);add(new T.CylinderGeometry(.018,.018,.42,8),gun,rifle,[0,.02,.5],[PI/2,0,0]);add(new T.BoxGeometry(.05,.16,.07),gun,rifle,[0,-.1,.1]);add(new T.BoxGeometry(.055,.09,.25),gun,rifle,[0,-.02,-.3]);
+   const fl=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshBasicMaterial({map:flashT(),transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));fl.position.set(0,.02,.95);fl.visible=false;rifle.add(fl);const fl2=fl.clone();fl2.rotation.y=PI/2;fl.add(fl2);rifle.userData.fl=fl}
+  P.rifle=rifle;P.hp=3;P.st='ride';P.cd=1+Math.random();P.hitT=0;P.down=0;return P}
+ let FLT=null;function flashT(){if(FLT)return FLT;FLT=cvT(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,250,220,1)');r.addColorStop(.3,'rgba(255,200,90,.9)');r.addColorStop(1,'rgba(255,120,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});return FLT}
+ // arms holding a rifle: low and ready while moving, up at the shoulder when aiming
+ function armsGun(P,aim){for(const A of P.arms){if(A.s>0){A.sh.rotation.x=aim?-1.3:-.75;A.sh.rotation.z=aim?-.25:-.1;A.el.rotation.x=aim?-.35:-.95}else{A.sh.rotation.x=aim?-1.45:-.9;A.sh.rotation.z=aim?.55:.35;A.el.rotation.x=aim?-.55:-1.1}}if(P.rifle){P.rifle.position.set(.08,aim?1.36:1.18,aim?.32:.3);P.rifle.rotation.x=aim?0:.35}}
+ function sitDangle(P){P.rt.position.set(0,-.8,0);P.rt.rotation.x=0;for(const L of P.legs){L.hip.rotation.x=-1.45;L.knee.rotation.x=1.25}}
+ // sounds: the rotor's thump and the turbine's whine, and rifle shots
+ function rotorSnd(){if(HL.snd||typeof AC==='undefined'||!AC||!NB)return;const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;const am=AC.createGain();am.gain.value=.5;
+  const lfo=AC.createOscillator();lfo.type='square';lfo.frequency.value=4;const dep=AC.createGain();dep.gain.value=.5;lfo.connect(dep);dep.connect(am.gain);const out=AC.createGain();out.gain.value=0;s.connect(f);f.connect(am);am.connect(out);
+  const w=AC.createOscillator();w.type='sawtooth';w.frequency.value=520;const wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=1600;wf.Q.value=4;const wg=AC.createGain();wg.gain.value=.05;w.connect(wf);wf.connect(wg);wg.connect(out);out.connect(AC.destination);s.start();lfo.start();w.start();HL.snd={out,lfo,w,s}}
+ function rotorVol(){const S2=HL.snd;if(!S2||!HL.g)return;const d=cam.position.distanceTo(HL.g.position),v=HL.rs*Math.min(1,26/(d+8))*(HL.gone?0:1);S2.out.gain.setTargetAtTime(v*.9,AC.currentTime,.1);S2.lfo.frequency.setTargetAtTime(2+HL.rs*3.8,AC.currentTime,.2);S2.w.frequency.setTargetAtTime(240+HL.rs*320,AC.currentTime,.2)}
+ function rotorStop(){const S2=HL.snd;if(!S2)return;try{S2.out.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(()=>{try{S2.s.stop();S2.lfo.stop();S2.w.stop();S2.out.disconnect()}catch(e){}},1500)}catch(e){}HL.snd=null}
+ function rifleSnd(x,y,z){if(typeof AC==='undefined'||!AC||!NB)return;const d=cam.position.distanceTo(hQ.set(x,y,z)),v=Math.min(.8,22/(d+10)),t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;s.playbackRate.value=.85+Math.random()*.3;
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(Math.max(700,5200-d*30),t);f.frequency.exponentialRampToValueAtTime(220,t+.3);const g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t,Math.random()*.4,.5)}
+ // a bright tracer from the muzzle to (near) the creature
+ const TR=[];function tracer(a,b){const d=b.clone().sub(a),L=d.length(),m=new T.Mesh(new T.CylinderGeometry(.025,.025,1,5,1,true),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));m.scale.y=L;m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());S.add(m);TR.push({m,t:.07})}
+ // landing spots: the flattest dry ground near a point
+ function trees(x,z,r){let n=0;try{const c0=Math.floor((x-r)/CELL),c1=Math.floor((x+r)/CELL),d0=Math.floor((z-r)/CELL),d1=Math.floor((z+r)/CELL);for(let a=c0;a<=c1;a++)for(let b=d0;b<=d1;b++){const ch=CH.get(a+','+b);if(!ch||!ch.pl)continue;for(const t of ch.pl)if((t.x-x)*(t.x-x)+(t.z-z)*(t.z-z)<r*r)n++}}catch(e){}return n}
+ function lz(cx,cz,r0,toward){let best=null,bs=1e9;for(const rm of[1,.75,1.3,1.6])for(let i=0;i<20;i++){const r=r0*rm,a=(toward!=null?toward+(i%2?1:-1)*Math.ceil(i/2)*.32:i/20*PI*2),x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(inLake(x,z,1.25))continue;try{if(typeof inPK==='function'&&inPK(x,z,8))continue}catch(e){}
+   const h=[gy(x,z),gy(x+5,z),gy(x-5,z),gy(x,z+5),gy(x,z-5)],sc=Math.max(...h)-Math.min(...h)+(toward!=null?Math.ceil(i/2)*.15:0)+trees(x,z,9)*4+trees(x,z,15)*.6+Math.abs(rm-1)*1.5;if(sc<bs){bs=sc;best={x,z}}}return best||{x:cx+r0,z:cz}}
+ // a camera spot with a clear view: few trees around it or between it and what it films
+ function camPick(cx,cz,cy,dist,h,pref){let best=null,bs=1e9;for(let i=0;i<16;i++){const a=pref+(i%2?1:-1)*Math.ceil(i/2)*.4,x=cx+Math.sin(a)*dist,z=cz+Math.cos(a)*dist;let sc=trees(x,z,5)*5+Math.ceil(i/2)*.35;
+   for(let k=1;k<6;k++){const q=k/6;sc+=trees(x+(cx-x)*q,z+(cz-z)*q,2.6)*3}if(sc<bs){bs=sc;best=new T.Vector3(x,Math.max(gy(x,z),cy)+h,z)}}return best}
+ function monPos(){try{return MONS.pos()}catch(e){return null}}
+ function placeHeli(x,y,z,yaw,pitch=0,roll=0){HL.g.position.set(x,y,z);HL.g.rotation.set(pitch,yaw,roll)}
+ function seatWorld(s,out){out.set(s[0],s[1],s[2]);HL.g.updateMatrixWorld();return HL.g.localToWorld(out)}
+ // start: build what is needed and set up the first shot
+ function heliStart(){if(HL.on)return;if(!HL.g){const M=heliModel();Object.assign(HL,M);HL.spot=HL.spotPre;HL.spot.position.set(0,.8,2.3);HL.g.add(HL.spot);HL.g.add(HL.spot.target);HL.spot.target.position.set(0,-30,18);
+   HL.pilot=soldier(true);HL.g.add(HL.pilot.cl);HL.pilot.cl.position.set(.5,1.42,1.95);pose(HL.pilot,'sit',.016);for(const A of HL.pilot.arms){A.sh.rotation.x=-.9;A.el.rotation.x=-.6}
+   for(let i=0;i<3;i++){const P=soldier(false);HL.g.add(P.cl);HL.sold.push(P)}}
+  HL.g.visible=true;HL.gone=false;HL.sold.forEach((P,i)=>{if(P.cl.parent!==HL.g)HL.g.add(P.cl);const s=SEATS[i];P.cl.position.set(s[0],s[1],s[2]);P.cl.rotation.set(0,s[3],0);P.st='ride';P.hp=3;P.down=0;P.rt.rotation.z=0;sitDangle(P);armsGun(P,false)});
+  HL.LZ=lz(pl.x,pl.z,24,null);const ay=Math.atan2(HL.LZ.x-pl.x,HL.LZ.z-pl.z);HL.A={x:HL.LZ.x+Math.sin(ay+.5)*300,z:HL.LZ.z+Math.cos(ay+.5)*300};HL.hy=Math.atan2(HL.LZ.x-HL.A.x,HL.LZ.z-HL.A.z);
+  HL.on=true;HL.ph='arrive';HL.t=0;HL.rs=1;HL.skip=false;HL.cy=gy(HL.LZ.x,HL.LZ.z);placeHeli(HL.A.x,HL.cy+80,HL.A.z,HL.hy);HL.spot.intensity=1.8;rotorSnd();
+  document.body.classList.add('helcine');if(!HL.bars){const st=document.createElement('style');st.textContent='body.helcine>*:not(canvas):not(.hlbar):not(script):not(style){visibility:hidden!important}.hlbar{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:60;pointer-events:none}.hlbar i{position:absolute;right:22px;bottom:14px;font:500 12px system-ui;color:rgba(255,255,255,.55);letter-spacing:.06em;font-style:normal}';document.head.appendChild(st);
+   HL.bars=[0,1].map(i=>{const d=document.createElement('div');d.className='hlbar';d.style[i?'bottom':'top']=0;if(i)d.innerHTML='<i>SPACE — skip</i>';document.body.appendChild(d);return d})}HL.bars.forEach(b=>b.style.display='block');
+  wp=0;wyaw=Math.atan2(-(HL.LZ.x-pl.x),-(HL.LZ.z-pl.z));pl.vx=pl.vz=0;try{toast('🚁 Dr. Marsh: “The Institute’s sending a ride. Get to the chopper.”')}catch(e){}}
+ function heliEnd(){HL.on=false;HL.ph='leave';document.body.classList.remove('helcine');if(HL.bars)HL.bars.forEach(b=>b.style.display='none');pl.vx=pl.vz=pl.vy=0;pl.y=gy(pl.x,pl.z);wp=0;try{cp.copy(cam.position)}catch(e){}NETTP++;
+  try{toast('🎖 Three soldiers are with you. They’ll fire on the creature when it’s in range.')}catch(e){}}
+ // the creature's spot: land about 35 m from it, on the side we come from
+ function pickLZ2(){const m=monPos(),hx=HL.g.position.x,hz=HL.g.position.z;if(!m)return lz(hx+Math.sin(HL.hy)*180,hz+Math.cos(HL.hy)*180,1,null);return lz(m.x,m.z,35,Math.atan2(hx-m.x,hz-m.z))}
+ const easeIO=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+ // runs every frame while the cutscene plays (instead of the normal player step)
+ function heliStep(){const n=performance.now(),dt=Math.min(.05,(n-(heliStep.l||n))/1000)*(HL.ts||1);heliStep.l=n;if(!HL.on)return;HL.t+=dt;const t=HL.t,g=HL.g,P=g.position;NETTP++;
+  if(keys.Space&&!HL.skip&&HL.ph!=='depart'){HL.skip=true;keys.Space=false;skipTo()}
+  const F=hV.set(Math.sin(HL.hy),0,Math.cos(HL.hy)),Rt=hV2.set(F.z,0,-F.x);
+  if(HL.ph==='arrive'){const TA=8.5,u=Math.min(1,t/TA),h=1-Math.pow(1-u,2.4);const x=HL.A.x+(HL.LZ.x-HL.A.x)*h,z=HL.A.z+(HL.LZ.z-HL.A.z)*h,alt=80*Math.pow(1-u,1.6);
+    placeHeli(x,HL.cy+alt,z,HL.hy,(u<.6?.14:.14-(u-.6)*.55)*(u<.95?1:Math.max(0,(1-u)*20)));
+    pl.vx=pl.vz=0;const B=new T.Vector3(pl.x,gy(pl.x,pl.z),pl.z);pl.y=B.y;const away=hQ.set(pl.x-HL.LZ.x,0,pl.z-HL.LZ.z).normalize();
+    cam.position.set(pl.x+away.x*3.8+away.z*1.3,B.y+2.0,pl.z+away.z*3.8-away.x*1.3);{const L=hQ.set(pl.x,B.y+1.5,pl.z).lerp(P,.42);cam.lookAt(L.x,L.y,L.z)}wyaw=Math.atan2(-(P.x-pl.x),-(P.z-pl.z));
+    if(u>=1){HL.ph='board';HL.t=0;HL.door=seatWorld(DOOR,new T.Vector3());HL.door.y=gy(HL.door.x,HL.door.z);HL.p0={x:pl.x,z:pl.z};HL.camB=null}}
+  else if(HL.ph==='board'){const D=HL.door,dx=D.x-HL.p0.x,dz=D.z-HL.p0.z,L=Math.hypot(dx,dz),TR=L/5.2,u=Math.min(1,t/TR);
+    if(!HL.camB){const mx=(HL.p0.x+D.x)/2,mz=(HL.p0.z+D.z)/2;HL.camB=camPick(mx,mz,D.y,12,3.6,Math.atan2(-dz,dx))}
+    if(u<1){pl.x=HL.p0.x+dx*u;pl.z=HL.p0.z+dz*u;pl.y=gy(pl.x,pl.z);pl.vx=dx/TR;pl.vz=dz/TR;wyaw=Math.atan2(-dx,-dz)}
+    else{const k=Math.min(1,(t-TR)/.5);const s=seatWorld(PSEAT,hQ);pl.vx=pl.vz=0;pl.x=D.x+(s.x-D.x)*k;pl.z=D.z+(s.z-D.z)*k;pl.y=D.y+(s.y-D.y)*k+Math.sin(k*PI)*.4;wyaw=HL.hy-PI/2;if(k>=1){HL.ph='lift';HL.t=0}}
+    cam.position.copy(HL.camB);cam.lookAt(pl.x,pl.y+1.1,pl.z)}
+  else if(HL.ph==='lift'||HL.ph==='fly'){
+    if(HL.ph==='lift'){const u=Math.min(1,t/3),e=u*u;placeHeli(HL.LZ.x,HL.cy+28*e,HL.LZ.z,HL.hy,.05*e);if(u>=1){HL.ph='fly';HL.t=0;HL.LZ2=pickLZ2();const dx=HL.LZ2.x-HL.LZ.x,dz=HL.LZ2.z-HL.LZ.z;HL.dist=Math.hypot(dx,dz);HL.hy0=HL.hy;HL.hy1=Math.atan2(dx,dz);
+      let mx=-1e9;for(let i=0;i<=16;i++){const q=i/16;mx=Math.max(mx,gy(HL.LZ.x+dx*q,HL.LZ.z+dz*q))}HL.crY=mx+38;HL.TF=Math.max(5,Math.min(11,HL.dist/55));HL.cy2=gy(HL.LZ2.x,HL.LZ2.z)}}
+    else{const TF=HL.TF,u=Math.min(1,t/TF),h=easeIO(u),turn=Math.min(1,t/1.6);let dy=HL.hy1-HL.hy0;dy=Math.atan2(Math.sin(dy),Math.cos(dy));HL.hy=HL.hy0+dy*(turn*turn*(3-2*turn));
+      const x=HL.LZ.x+(HL.LZ2.x-HL.LZ.x)*h,z=HL.LZ.z+(HL.LZ2.z-HL.LZ.z)*h,y0=HL.cy+28,yc=Math.max(HL.crY,y0),y=u<.25?y0+(yc-y0)*easeIO(u/.25):u<.7?yc:yc+(HL.cy2+22-yc)*easeIO((u-.7)/.3);
+      placeHeli(x,y,z,HL.hy,.2*Math.sin(u*PI)-(u>.8?(u-.8)*.6:0),-dy*.25*Math.sin(turn*PI));if(u>=1){HL.ph='land';HL.t=0;HL.yl=y}}
+    const s=seatWorld(PSEAT,hQ);pl.x=s.x;pl.y=s.y;pl.z=s.z;pl.vx=pl.vz=0;wyaw=HL.hy-PI/2;
+    const want=hV2.copy(P).addScaledVector(F,-20).add(new T.Vector3(F.z,0,-F.x).multiplyScalar(-11));want.y=P.y+5;if(!HL.cc)HL.cc=want.clone();HL.cc.lerp(want,Math.min(1,dt*2.5));
+    const gyc=gy(HL.cc.x,HL.cc.z)+2;if(HL.cc.y<gyc)HL.cc.y=gyc;cam.position.copy(HL.cc);cam.lookAt(P.x,P.y+1.8,P.z)}
+  else if(HL.ph==='land'){const u=Math.min(1,t/4.2),e=1-Math.pow(1-u,2.2);placeHeli(HL.LZ2.x,HL.yl+(HL.cy2-HL.yl)*e,HL.LZ2.z,HL.hy,-.12*Math.sin(u*PI));
+    const s=seatWorld(PSEAT,hQ);pl.x=s.x;pl.y=s.y;pl.z=s.z;wyaw=HL.hy-PI/2;
+    if(!HL.camL)HL.camL=camPick(HL.LZ2.x,HL.LZ2.z,HL.cy2,25,3,HL.hy+PI*.72);
+    cam.position.copy(HL.camL);cam.lookAt(P.x,P.y+2.2,P.z);if(u>=1){HL.ph='unload';HL.t=0;unloadSetup()}}
+  else if(HL.ph==='unload'){const u=Math.min(1,t/2.6);for(const Sd of HL.sold)hopOut(Sd,u,dt);
+    const k=Math.min(1,u*1.25),q=HL.pOut,s=seatWorld(PSEAT,hQ);if(k<.3){const a=k/.3;pl.x=s.x+(q.d.x-s.x)*a;pl.z=s.z+(q.d.z-s.z)*a;pl.y=s.y+(q.d.y-s.y)*a+Math.sin(a*PI)*.35;pl.vx=pl.vz=0}
+    else{const a=(k-.3)/.7;pl.x=q.d.x+(q.e.x-q.d.x)*a;pl.z=q.d.z+(q.e.z-q.d.z)*a;pl.y=gy(pl.x,pl.z);pl.vx=(q.e.x-q.d.x)/2;pl.vz=(q.e.z-q.d.z)/2;if(a>=1)pl.vx=pl.vz=0}
+    wyaw=Math.atan2(-(q.e.x-s.x),-(q.e.z-s.z));cam.position.copy(HL.camL);cam.lookAt(pl.x,pl.y+1.2,pl.z);if(u>=1){HL.ph='depart';HL.t=0;HL.dep0={x:P.x,y:P.y,z:P.z};const m=monPos();if(m)wyaw=Math.atan2(-(m.x-pl.x),-(m.z-pl.z))}}
+  else if(HL.ph==='depart'){departMove(t);pl.vx=pl.vz=0;const Fw=hQ.set(-Math.sin(wyaw),0,-Math.cos(wyaw));cam.position.set(pl.x-Fw.x*3.4+Fw.z*.9,pl.y+1.7,pl.z-Fw.z*3.4-Fw.x*.9);cam.lookAt(P.x,P.y+2,P.z);
+    for(const Sd of HL.sold)soldierAI(Sd,dt,true);if(t>=3.6)heliEnd()}
+  HL.rot.rotation.y+=dt*HL.rs*30;HL.trot.rotation.x+=dt*HL.rs*55;HL.disc.material.opacity=HL.rs*.16;HL.beacon.visible=(n%1000)<120;rotorVol();try{cp.copy(cam.position)}catch(e){}}
+ function departMove(t){const P=HL.g.position,d=HL.dep0,u=t,e=u*u;placeHeli(d.x+Math.sin(HL.hy)*e*4.5,d.y+Math.min(u,3)*7+e*1.2,d.z+Math.cos(HL.hy)*e*4.5,HL.hy,.18*Math.min(1,u/1.5))}
+ function unloadSetup(){const s=seatWorld(PSEAT,new T.Vector3()),m=monPos(),R2=new T.Vector3(Math.cos(HL.hy),0,-Math.sin(HL.hy)),d=s.clone().addScaledVector(R2,.9);d.y=gy(d.x,d.z);
+  let e=d.clone().addScaledVector(R2,5.5);if(m){const v=new T.Vector3(m.x-d.x,0,m.z-d.z).normalize();e=d.clone().addScaledVector(R2,3).addScaledVector(v,3.5)}e.y=gy(e.x,e.z);HL.pOut={d,e};
+  HL.sold.forEach((Sd,i)=>{const w=new T.Vector3();Sd.cl.getWorldPosition(w);S.attach(Sd.cl);const side=SEATS[i][0]>0?1:-1,o=new T.Vector3(Math.cos(HL.hy)*side,0,-Math.sin(HL.hy)*side);Sd.o0=w;Sd.o1=w.clone().addScaledVector(o,1.1);Sd.o1.y=gy(Sd.o1.x,Sd.o1.z);Sd.o2=Sd.o1.clone().addScaledVector(o,4+i*1.2).addScaledVector(new T.Vector3(Math.sin(HL.hy),0,Math.cos(HL.hy)),(i-1)*2.2);Sd.o2.y=gy(Sd.o2.x,Sd.o2.z);Sd.st='hop';Sd.yaw=Math.atan2(o.x,o.z)})}
+ function hopOut(Sd,u,dt){const k=Math.min(1,Math.max(0,u*1.3-.12*HL.sold.indexOf(Sd)));if(k<=0)return;if(k<.3){const a=k/.3;Sd.cl.position.lerpVectors(Sd.o0,Sd.o1,a);Sd.cl.position.y+=Math.sin(a*PI)*.35;pose(Sd,'stand',dt)}else{const a=(k-.3)/.7;Sd.cl.position.lerpVectors(Sd.o1,Sd.o2,a);Sd.cl.position.y=gy(Sd.cl.position.x,Sd.cl.position.z);pose(Sd,'walk',dt,a<1?4:0)}Sd.cl.rotation.set(0,Sd.yaw,0);armsGun(Sd,false);Sd.x=Sd.cl.position.x;Sd.z=Sd.cl.position.z;if(k>=1)Sd.st='fight'}
+ // jump straight to the soldiers standing at the creature's spot and the helicopter leaving
+ function skipTo(){if(!HL.LZ2){HL.LZ2=pickLZ2();HL.cy2=gy(HL.LZ2.x,HL.LZ2.z)}const m=monPos();if(m)HL.hy=Math.atan2(m.x-HL.LZ2.x,m.z-HL.LZ2.z)+PI/2;placeHeli(HL.LZ2.x,HL.cy2,HL.LZ2.z,HL.hy);
+  HL.sold.forEach((Sd,i)=>{if(Sd.cl.parent!==HL.g){HL.g.add(Sd.cl)}const s=SEATS[i];Sd.cl.position.set(s[0],s[1],s[2]);Sd.cl.rotation.set(0,s[3],0)});unloadSetup();
+  HL.sold.forEach(Sd=>{Sd.cl.position.copy(Sd.o2);Sd.x=Sd.o2.x;Sd.z=Sd.o2.z;Sd.st='fight';Sd.cl.rotation.set(0,Sd.yaw,0)});const q=HL.pOut.e;pl.x=q.x;pl.z=q.z;pl.y=q.y;
+  if(!HL.camL){HL.camL=new T.Vector3()}HL.ph='depart';HL.t=0;HL.dep0={x:HL.LZ2.x,y:HL.cy2,z:HL.LZ2.z};if(m)wyaw=Math.atan2(-(m.x-pl.x),-(m.z-pl.z))}
+ // the soldiers' fight: spread out around the creature at rifle range, face it, and fire short aimed shots; follow you otherwise
+ const OFF=[-.75,0,.75];
+ function soldierAI(Sd,dt,cine){if(Sd.st==='dead'){return}const i=HL.sold.indexOf(Sd),m=monPos(),fight=m&&!m.hid&&(()=>{try{return!HUNT.dead()}catch(e){return true}})();
+  if(Sd.down>0){Sd.down-=dt;Sd.rt.rotation.x=Math.min(1.5,Sd.rt.rotation.x+dt*5);Sd.rt.position.y=-.1;if(Sd.down<=0){if(Sd.hp<=0){Sd.st='dead';Sd.rt.rotation.x=1.52;Sd.rt.position.y=-.75;for(const L of Sd.legs){L.hip.rotation.x=0;L.knee.rotation.x=.2}return}Sd.rt.rotation.x=0}return}
+  let tx,tz,aim=false;const dm=m?Math.hypot(m.x-Sd.x,m.z-Sd.z):1e9;
+  if(fight&&Math.hypot(m.x-pl.x,m.z-pl.z)<160){const a0=Math.atan2(pl.x-m.x,pl.z-m.z)+OFF[i],r=16+i*2.5;tx=m.x+Math.sin(a0)*r;tz=m.z+Math.cos(a0)*r;if(inLake(tx,tz,1.1)){tx=pl.x+Math.sin(a0)*4;tz=pl.z+Math.cos(a0)*4}aim=dm<75}
+  else{const a0=Math.atan2(-Math.sin(wyaw),-Math.cos(wyaw))+PI+OFF[i]*1.2;tx=pl.x+Math.sin(a0)*(3.5+i);tz=pl.z+Math.cos(a0)*(3.5+i)}
+  const dx=tx-Sd.x,dz=tz-Sd.z,d=Math.hypot(dx,dz);let sp=0;if(d>1.5&&!cine){sp=Math.min(d>15?5.2:3.2,d*2);Sd.x+=dx/d*sp*dt;Sd.z+=dz/d*sp*dt}
+  Sd.cl.position.set(Sd.x,gy(Sd.x,Sd.z),Sd.z);const face=aim&&sp<3.5?Math.atan2(m.x-Sd.x,m.z-Sd.z):sp>0?Math.atan2(dx,dz):(aim?Math.atan2(m.x-Sd.x,m.z-Sd.z):Sd.yaw);let w=face-Sd.yaw;w=Math.atan2(Math.sin(w),Math.cos(w));Sd.yaw+=w*Math.min(1,dt*7);Sd.cl.rotation.set(0,Sd.yaw,0);
+  if(sp>0)pose(Sd,'walk',dt,sp);else pose(Sd,'stand',dt);armsGun(Sd,aim&&sp<3.5);
+  // fire
+  if(Sd.rifle&&Sd.rifle.userData.fl.visible&&(Sd.flT-=dt)<=0)Sd.rifle.userData.fl.visible=false;
+  if(aim&&sp<3.5&&!cine&&Math.abs(w)<.4){Sd.cd-=dt;if(Sd.cd<=0){Sd.cd=.55+Math.random()*.9;if(Math.random()<.25)Sd.cd+=1.2;const mz=new T.Vector3(0,.02,.9);Sd.rifle.localToWorld(mz);const tg=new T.Vector3(m.x+(Math.random()-.5)*1.2,(m.y!=null?m.y:gy(m.x,m.z)+1.2)+(Math.random()-.5)*.8,m.z+(Math.random()-.5)*1.2);tracer(mz,tg);rifleSnd(mz.x,mz.y,mz.z);
+    const fl=Sd.rifle.userData.fl;fl.visible=true;fl.rotation.z=Math.random()*PI;Sd.flT=.05;Sd.rifle.position.z-=.04;try{if(Math.random()<.85)HUNT.hit('rifle',dm,false,.3)}catch(e){}}}
+  // the creature tears through anyone it reaches
+  if(m&&fight&&dm<2.8&&(Sd.hitT-=dt)<=0){Sd.hitT=1.6;Sd.hp--;Sd.down=Sd.hp<=0?1.2:1.1;try{toast(Sd.hp<=0?'💀 A soldier is down.':'⚠ A soldier is hit!')}catch(e){}}}
+ // every frame: the soldiers, the tracers, the helicopter flying off after the cutscene, and cleaning up when the night is over
+ function heliTick(dt){if(!HL.spotPre){HL.spotPre=new T.SpotLight(0xfff1d8,0,160,.42,.55,1.1);S.add(HL.spotPre);S.add(HL.spotPre.target)}if(!HL.g&&!HL.req)return;
+  if(!HL.g&&HL.req&&started&&!ended&&!pl.dead&&!(typeof DLG!=='undefined'&&DLG.isOpen())&&!SHOP.isOpen()){HL.req=false;heliStart();return}if(!HL.g)return;
+  if(HL.req&&!HL.on&&started&&!ended&&!pl.dead&&!(typeof DLG!=='undefined'&&DLG.isOpen())&&!SHOP.isOpen()){HL.req=false;heliStart()}
+  if(HL.on&&(typeof HUNT!=='undefined')&&HUNT.strike&&!HUNT.strike._hl){const s0=HUNT.strike;HUNT.strike=function(){if(HL.on)return true;return s0.apply(this,arguments)};HUNT.strike._hl=1}
+  for(let i=TR.length-1;i>=0;i--){const q=TR[i];q.t-=dt;q.m.material.opacity=Math.max(0,q.t/.07);if(q.t<=0){S.remove(q.m);q.m.geometry.dispose();q.m.material.dispose();TR.splice(i,1)}}
+  const out=!started||ended||!G.killOK;if(out&&!HL.on){if(HL.g.visible||HL.sold.some(Sd=>Sd.cl.visible&&Sd.st!=='ride')){HL.g.visible=false;rotorStop();HL.ph='';HL.sold.forEach(Sd=>{Sd.st='ride';if(Sd.cl.parent!==HL.g)HL.g.add(Sd.cl)})}return}
+  if(!HL.on){for(const Sd of HL.sold)if(Sd.st==='fight'||Sd.st==='dead')soldierAI(Sd,dt,false);
+   if(HL.ph==='leave'){HL.t+=dt;departMove(3.6+HL.t);HL.rot.rotation.y+=dt*30;HL.trot.rotation.x+=dt*55;HL.beacon.visible=(performance.now()%1000)<120;rotorVol();if(HL.g.position.distanceTo(cam.position)>700){HL.g.visible=false;HL.gone=true;rotorStop();HL.spot.intensity=0;HL.ph=''}}}}
+ // the player's pose while sitting in the door (and nothing else changes it)
+ function heliPose(arms,legs,root){if(!HL.on)return;const sitting=HL.ph==='lift'||HL.ph==='fly'||HL.ph==='land'||(HL.ph==='board'&&HL.t>0&&pl.vx===0&&pl.vz===0&&HL.door&&Math.hypot(pl.x-HL.door.x,pl.z-HL.door.z)>.5);
+  if(!sitting)return;root.position.y=-.8;root.rotation.x=0;for(const L of legs){L.hip.rotation.x=-1.45;L.knee.rotation.x=1.25+.05*Math.sin(performance.now()*.004+L.s);L.ank.rotation.x=0}for(const A of arms){A.sh.visible=true;A.sh.rotation.x=-.35;A.sh.rotation.z=A.s*.2;A.el.rotation.x=-.5}}
+
   return{stage:()=>SK(),talked:()=>!!Q.tk,marsh:()=>res?{x:res.cl.position.x,z:res.cl.position.z}:{x:PK[0],z:PK[1]},goal,tick,hud,draw,reset,done:()=>Q.step>=4,hint:()=>({photo:'you still need a photograph of the creature.',report:'Dr. Marsh is waiting for your report.',find:'the missing hikers are still out there.',escort:'the hikers need to get back to Dr. Marsh.',cams:'the trail cameras still need mounting.',camsback:'Dr. Marsh is waiting for you.',holt:'Dr. Holt’s camera is still out there.',holtback:'Dr. Marsh is waiting for the camera.',tower:'the radio tower is still dead.',towerback:'Dr. Marsh is waiting.',record:'the recording isn’t done.',recordback:'Dr. Marsh is waiting for the tape.'})[SK()]||'',
-  rescued:()=>Q.paid,_tw:TW,_rc:RC,_hs:()=>HS,_take:()=>takeHolt(),finale,_cams:()=>CAMS,_mount:()=>mountNear(),film:()=>{if(Q.step===1&&!G.ph){Q.step=0;setTimeout(()=>toast('📋 Your evidence is gone. Photograph the creature again.'),1600)}},step:()=>STEPS[Q.step],_Q:Q,_HK:HK,_found:found,_talk:talk,_res:()=>res}})();
+  rescued:()=>Q.paid,_tw:TW,_rc:RC,_hs:()=>HS,_take:()=>takeHolt(),finale,_cams:()=>CAMS,_mount:()=>mountNear(),film:()=>{if(Q.step===1&&!G.ph){Q.step=0;setTimeout(()=>toast('📋 Your evidence is gone. Photograph the creature again.'),1600)}},step:()=>STEPS[Q.step],_Q:Q,_HK:HK,_found:found,_talk:talk,_res:()=>res,heliBusy:()=>HL.on,heliStep,heliPose,_HL:HL,_heliStart:heliStart}})();
 
 // ---- NIGHT EVENTS, BRINGING YOUR FILM HOME, AND THE FIELD JOURNAL
 // Every forest night rolls an event (fog, a thunderstorm, a blood moon, dead batteries…) and whether hikers have gone
@@ -9660,7 +9815,7 @@ gl_FragColor=vec4(c,1.);}`,{tS:{value:null},tB:{value:null},tR:{value:null},expo
  function render(vmOn){R.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H)resize(sz.x,sz.y);
   const wv=performance.now()-WARPT<300?WARPV:0,wt=performance.now()*.001,fov0=cam.fov;comp.uniforms.wv.value=wv;comp.uniforms.wz.value=performance.now()-WARPT<300?WARPZ:0;
   if(wv>.002){cam.rotateZ(wv*.07*Math.sin(wt*.47)+wv*.025*Math.sin(wt*1.9));cam.fov=fov0+wv*7*Math.sin(wt*.33);cam.updateProjectionMatrix()}
-  R.setRenderTarget(main);const czn=typeof SHP!=='undefined'&&SHP.cine();let fi1=0,fi2=0;if(czn){fi1=fl2.intensity;fi2=flashL.intensity;fl2.intensity=0;flashL.intensity=0}FLATR.pre();R.clear();try{R.render(S,cam)}finally{FLATR.post()}if(czn){fl2.intensity=fi1;flashL.intensity=fi2}
+  R.setRenderTarget(main);const czn=(typeof SHP!=='undefined'&&SHP.cine())||QST.heliBusy();let fi1=0,fi2=0;if(czn){fi1=fl2.intensity;fi2=flashL.intensity;fl2.intensity=0;flashL.intensity=0}FLATR.pre();R.clear();try{R.render(S,cam)}finally{FLATR.post()}if(czn){fl2.intensity=fi1;flashL.intensity=fi2}
   if(vmOn&&!czn){R.autoClear=false;R.clearDepth();R.render(VS,cam);R.autoClear=true}
   const hi=q==='high',U=comp.uniforms;
   if(hi){let src=main.texture,sw=W,sh=H;
