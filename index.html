@@ -1251,10 +1251,11 @@ const hudB=document.getElementById('sb');
 //  6  Umbral Bolt     a black bolt that flies where you aim and tears into the creature
 //  7  Shadow Grasp    hands of shadow burst out of the ground under the creature and hold it down
 //  8  Nightfall       a blast of darkness all around you that hurts and hurls the creature
-//  I  ECLIPSE         the whole map goes into shadow for 30 s: the creature slows to a crawl, you can see it through
-//                     anything, it takes double damage, and every one of your powers is hyper-charged
+//  I  ECLIPSE         you rise into the air and reach out, and the whole map goes black until you press I again:
+//                     the creature slows to a crawl, you can see it through anything, it takes double damage,
+//                     and every one of your powers is hyper-charged
 // and while you wear it, your eyes see further in the dark
-const SHP=(()=>{let dash=0,dx=0,dz=0,veil=0,dec=null,swp=null,lt=performance.now(),hud=null,fx=null,ecl=0,eK=0,off=0,mark=null,disc=null,wrapped=false;
+const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,dec=null,swp=null,lt=performance.now(),hud=null,fx=null,ecl=0,eK=0,off=0,mark=null,disc=null,wrapped=false;
  const cd={step:0,veil:0,bolt:0,grasp:0,night:0,ecl:0},CD={step:6,veil:35,bolt:2.5,grasp:18,night:20,ecl:150};const puffs=[],bolts=[],rings=[];let grasp=null;
  const on=()=>{try{return started&&!ended&&!pl.dead&&!pl.down&&SKIN.shadowOn()}catch(e){return false}};
  const hyper=()=>ecl>0;
@@ -1273,7 +1274,7 @@ const SHP=(()=>{let dash=0,dx=0,dz=0,veil=0,dec=null,swp=null,lt=performance.now
  function dmg(mul,d){try{HUNT.hit('shadow',d||10,false,mul*(hyper()?2:1))}catch(e){}try{if(!HUNT.on())enrage('shot')}catch(e){}try{if(!MP.rep()&&typeof aggroMe==='function')aggroMe()}catch(e){}}
  function ui(){if(hud)return hud;hud=document.createElement('div');hud.style.cssText='position:fixed;left:14px;bottom:86px;z-index:30;font:600 12px system-ui,sans-serif;color:#e9e6f2;display:none;gap:5px;flex-direction:column;pointer-events:none;text-shadow:0 1px 2px #000';document.body.appendChild(hud);
   fx=document.createElement('div');fx.style.cssText='position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(20,10,40,0) 35%,rgba(6,2,14,.88) 100%);mix-blend-mode:multiply';document.body.appendChild(fx);return hud}
- const pill=(k,n,c,act,big)=>`<div style="display:flex;align-items:center;gap:7px;background:${big?'linear-gradient(90deg,rgba(60,20,110,.85),rgba(8,6,14,.8))':'rgba(8,6,14,.72)'};border:1px solid rgba(190,170,255,${big?.6:.25});border-radius:8px;padding:${big?'6px 10px':'4px 9px'};opacity:${c>0&&!act?.55:1}"><b style="background:#e9e6f2;color:#0b0a10;border-radius:4px;padding:0 5px">${k}</b>${n}<span style="opacity:.8;font-variant-numeric:tabular-nums">${act?(big?Math.ceil(ecl)+'s':'●'):c>0?Math.ceil(c)+'s':'ready'}</span></div>`;
+ const pill=(k,n,c,act,big)=>`<div style="display:flex;align-items:center;gap:7px;background:${big?'linear-gradient(90deg,rgba(60,20,110,.85),rgba(8,6,14,.8))':'rgba(8,6,14,.72)'};border:1px solid rgba(190,170,255,${big?.6:.25});border-radius:8px;padding:${big?'6px 10px':'4px 9px'};opacity:${c>0&&!act?.55:1}"><b style="background:#e9e6f2;color:#0b0a10;border-radius:4px;padding:0 5px">${k}</b>${n}<span style="opacity:.8;font-variant-numeric:tabular-nums">${act?'●':c>0?Math.ceil(c)+'s':'ready'}</span></div>`;
  // ---- the moves
  function step(){if(!on()||cd.step>0||dash>0||!walk)return;dx=-Math.sin(wyaw);dz=-Math.cos(wyaw);dash=hyper()?.4:.25;cd.step=CD.step;NETTP++;puff(pl.x,pl.y,pl.z,8);whoosh(.5,.35)}
  function vanish(){if(!on()||cd.veil>0||veil>0)return;veil=hyper()?15:8;cd.veil=CD.veil;NETTP++;
@@ -1291,17 +1292,35 @@ const SHP=(()=>{let dash=0,dx=0,dz=0,veil=0,dec=null,swp=null,lt=performance.now
   const d2=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshBasicMaterial({color:0x040208,transparent:true,opacity:.75,depthWrite:false}));d2.rotation.x=-PI/2;d2.position.set(pl.x,gy(pl.x,pl.z)+.06,pl.z);S.add(d2);rings.push({m,d2,t:0,R});
   for(let i=0;i<16;i++){const a=i/16*PI*2;puff(pl.x+Math.cos(a)*3,pl.y,pl.z+Math.sin(a)*3,1,1.4)}boom(1,1.4);try{TREM=Math.max(TREM,.8)}catch(e){}
   const c=cpos();if(c){const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<R){dmg(2.4*(1-.5*d/R),d);if(!MP.rep()){const a=Math.atan2(c.x-pl.x,c.z-pl.z);try{MONS.glide(c.x+Math.sin(a)*(hyper()?30:16),c.z+Math.cos(a)*(hyper()?30:16),26)}catch(e){}}toast('🌑 Nightfall caught it.')}}}
- function eclipse(){if(!on()||cd.ecl>0||ecl>0)return;ecl=30;cd.ecl=CD.ecl;for(const k of['step','veil','bolt','grasp','night'])cd[k]=0;boom(1.2,3);whoosh(1,2.5,1600,90);try{TREM=Math.max(TREM,1)}catch(e){}toast('🌑 ECLIPSE. The woods are yours.')}
+ function eclipse(){if(ecl>0){release();return}if(!on()||cd.ecl>0||cs)return;ecl=1;for(const k of['step','veil','bolt','grasp','night'])cd[k]=0;NETTP++;
+  cs={t:0,x0:pl.x,y0:pl.y,z0:pl.z,yaw:wyaw,cut:false};whoosh(1,2.2,500,2600);try{setCam(false)}catch(e){}try{mapUp=false;gunAim=false}catch(e){}cineBars(true)}
+ function release(){if(ecl<=0)return;ecl=0;cd.ecl=CD.ecl;if(cs){cs=null;cineBars(false)}glideDown=true;whoosh(.8,1.6,200,1800);toast('🌑 You let the Eclipse go. The light comes back.')}
+ function cineBars(on){document.body.classList.toggle('shcine',!!on);if(!document.getElementById('shcineCss')){const st=document.createElement('style');st.id='shcineCss';st.textContent='body.shcine>*:not(canvas):not(.shbar):not(script):not(style){visibility:hidden!important}';document.head.appendChild(st)}if(!bars){bars=[0,1].map(i=>{const d=document.createElement('div');d.className='shbar';d.style.cssText='position:fixed;left:0;right:0;height:0;background:#000;z-index:60;pointer-events:none;transition:height .45s ease;'+(i?'bottom:0':'top:0');document.body.appendChild(d);return d})}for(const d of bars)d.style.height=on?'11vh':'0'}
+ // the cutscene: he rises 12 m, his hand reaches out toward you, then the camera cuts behind him as the darkness spreads over everything
+ function cineStep(){const c=cs;if(!c)return;const t=c.t,F=new T.Vector3(-Math.sin(c.yaw),0,-Math.cos(c.yaw)),Rt=new T.Vector3(-F.z,0,F.x),up=Math.min(1,t/1.7),e=1-Math.pow(1-up,3);
+  pl.x=c.x0;pl.z=c.z0;pl.y=c.y0+12*e+(t>1.7?Math.sin((t-1.7)*2.2)*.07:0);pl.vx=pl.vz=pl.vy=0;wyaw=c.yaw;wp=0;
+  const B=new T.Vector3(pl.x,pl.y+1.3,pl.z);
+  if(t<2.8){cam.position.copy(B).addScaledVector(F,3.1+(1-e)*1.6).addScaledVector(Rt,.35);cam.position.y=B.y-.55+.25*e;cam.lookAt(B.x,B.y+.1,B.z)}
+  else{if(!c.cut){c.cut=true;boom(1.3,3.5);try{TREM=Math.max(TREM,1)}catch(e){}}const u=Math.min(1,(t-2.8)/3);cam.position.copy(B).addScaledVector(F,-(2.4+1.6*u)).addScaledVector(Rt,.6);cam.position.y=B.y+.75+.9*u;
+   const L=B.clone().addScaledVector(F,45);L.y=B.y-7;cam.lookAt(L)}
+  cp&&cp.copy&&cp.copy(cam.position)}
+ // his pose during the cutscene: legs hanging, the right arm reaching straight out, fingers spread
+ function pose(arms,legs,root){if(!cs)return;const t=cs.t,r=Math.min(1,Math.max(0,(t-.9)/1.1)),e=r*r*(3-2*r);
+  for(const L of legs){L.hip.rotation.x=-.12+.06*Math.sin(t*1.7+L.s);L.knee.rotation.x=.35;L.ank.rotation.x=.45}
+  for(const A of arms){A.sh.visible=true;if(A.s>0){A.sh.rotation.x=-1.5*e;A.sh.rotation.z=.12*e;A.el.rotation.x=-.08}else{A.sh.rotation.x=.12;A.sh.rotation.z=-.25;A.el.rotation.x=-.35}}
+  root.rotation.x=-.06;root.position.y=0}
  // the creature's brain runs while it believes you are standing where your shadow is, and in the Eclipse its time runs slow
  const realNow=performance.now.bind(performance);let pat=null;
  function swap(inn){if(inn){if(veil>0&&dec&&!swp){const u=dec.userData;swp=[pl.x,pl.y,pl.z,pl.vx,pl.vz];pl.x=u.x;pl.y=u.y;pl.z=u.z;pl.vx=pl.vz=0}if(off>0&&!pat){pat={own:Object.prototype.hasOwnProperty.call(performance,'now')?performance.now:null};performance.now=()=>realNow()-off}}
   else{if(swp){[pl.x,pl.y,pl.z,pl.vx,pl.vz]=swp;swp=null}if(pat){if(pat.own)performance.now=pat.own;else delete performance.now;pat=null}}}
  addEventListener('keydown',e=>{if(e.repeat||!started||ended||!on())return;const c=e.code;if(c==='KeyM')step();else if(c==='KeyP')vanish();else if(c==='Digit6'||c==='Numpad6')bolt();else if(c==='Digit7'||c==='Numpad7')grab();else if(c==='Digit8'||c==='Numpad8')night();else if(c==='KeyI')eclipse();else return;e.preventDefault()});
- function tick(){if(!wrapped&&typeof HUNT!=='undefined'&&HUNT.strike){wrapped=true;const s0=HUNT.strike;HUNT.strike=function(){if(veil>0&&swp){endVeil(true);return true}return s0.apply(this,arguments)}}
+ function tick(){if(!wrapped&&typeof HUNT!=='undefined'&&HUNT.strike){wrapped=true;const s0=HUNT.strike;HUNT.strike=function(){if(cs)return true;if(veil>0&&swp){endVeil(true);return true}return s0.apply(this,arguments)}}
   const n=realNow(),dt=Math.min(.05,(n-lt)/1000);lt=n;const rate=hyper()?5:1;for(const k in cd)if(k!=='ecl'||ecl<=0)cd[k]=Math.max(0,cd[k]-dt*(k==='ecl'?1:rate));
-  if(ecl>0){ecl-=dt;if(ecl<=0||!on()){ecl=0;toast('🌑 The Eclipse passes.')}}
+  if(cs){cs.t+=dt;if(!on()){release()}else if(cs.t>6.6){cs=null;cineBars(false);toast('🌑 ECLIPSE. The woods are yours. Press I to let it go.')}}
+  if(ecl>0&&!cs&&!on())release();
+  if(glideDown){const g=gy(pl.x,pl.z);if(pl.y>g+.3&&!pl.dead){pl.vy=Math.max(pl.vy||0,-3.2);if(Math.random()<dt*8)puff(pl.x,pl.y,pl.z,1,.6)}else glideDown=false}
   // the eclipse's darkness comes and goes smoothly, for everyone in the game (others see it if any player has one going)
-  let want=ecl>0?1:0;try{if(MP.peerEcl&&MP.peerEcl())want=Math.max(want,.85)}catch(e){}eK+=(want-eK)*Math.min(1,dt*1.5);
+  let want=ecl>0&&!(cs&&cs.t<2.9)?1:0;try{if(MP.peerEcl&&MP.peerEcl())want=1}catch(e){}eK+=(want-eK)*Math.min(1,dt*(want>eK?.9:1.4));
   if(ecl>0&&!(MP.rep&&MP.rep()))off+=dt*.6;   // the creature's clock runs at 40%
   if(dash>0){dash-=dt;const sp=dash>0?(hyper()?60:50):9;pl.vx=dx*sp;pl.vz=dz*sp;if(Math.random()<.7)puff(pl.x,pl.y,pl.z,1,.8)}
   if(veil>0){veil-=dt;if(dec&&dec.traverse&&Math.random()<dt*6)puff(dec.userData.x,dec.userData.y,dec.userData.z,1,.7);if(veil<=0||!on())endVeil(false)}
@@ -1319,11 +1338,11 @@ const SHP=(()=>{let dash=0,dx=0,dz=0,veil=0,dec=null,swp=null,lt=performance.now
   const c=ecl>0?cpos():null;mark.visible=!!c;if(c){const d=Math.hypot(c.x-pl.x,c.z-pl.z),k=Math.max(1.6,d*.05);mark.position.set(c.x,c.y+3.2,c.z);mark.scale.set(k,k,k);mark.material.opacity=.6+.4*Math.sin(n*.006)}
   disc.visible=eK>.02;if(disc.visible){const L=moonD.y>-.05?moonD:sunD;disc.position.copy(cam.position).addScaledVector(L.y>0?L:new T.Vector3(0,1,0).lerp(L,.3).normalize(),150);disc.scale.setScalar(28);disc.material.opacity=Math.min(1,eK*1.2)}
   if(ecl>0&&Math.random()<dt*25){const a=Math.random()*PI*2,r=3+Math.random()*18;puff(pl.x+Math.cos(a)*r,pl.y+3+Math.random()*4,pl.z+Math.sin(a)*r,1,.9)}
-  const sh=on();ui();hud.style.display=sh?'flex':'none';
-  if(sh)hud.innerHTML=pill('I','ECLIPSE',cd.ecl,ecl>0,true)+pill('M','Shadow Step',cd.step,dash>0)+pill('P','Shadow Veil',cd.veil,veil>0)+pill('6','Umbral Bolt',cd.bolt,false)+pill('7','Shadow Grasp',cd.grasp,!!grasp)+pill('8','Nightfall',cd.night,false);
+  const sh=on()&&!cs;ui();hud.style.display=sh?'flex':'none';
+  if(sh)hud.innerHTML=pill('I',ecl>0?'ECLIPSE · I to release':'ECLIPSE',cd.ecl,ecl>0,true)+pill('M','Shadow Step',cd.step,dash>0)+pill('P','Shadow Veil',cd.veil,veil>0)+pill('6','Umbral Bolt',cd.bolt,false)+pill('7','Shadow Grasp',cd.grasp,!!grasp)+pill('8','Nightfall',cd.night,false);
   fx.style.opacity=veil>0?1:ecl>0?.55:0}
- return{tick,swap,veiled:()=>veil>0,hitDecoy:()=>{if(veil>0&&swp){endVeil(true);return true}return false},sight:()=>on(),on,ecl:()=>eK,eclipsing:()=>ecl>0,_t:{step,vanish,bolt,grab,night,eclipse,cd,cpos:()=>cpos()}}})();
-function stepPlayer(){if(pl.dead&&MP.spectating()){MP.specCam();return}if(SH.carrying()){SH.camUpdate();return}if(CRY.busy()){CRY.camUpdate();return}if(GOB.busy()){GOB.camUpdate();return}if(XM.busy()){XM.camUpdate();return}if(ANG.busy()){ANG.camUpdate();return}if(SKW.busy()){SKW.camUpdate();return}if(CR2.busy()){CR2.camUpdate();return}if(MAN&&MAN.busy()){MAN.camUpdate();lt=performance.now();return}if(PKL.driving()){PKL.drive();lt=performance.now();return}if(BOATR.on()){BOATR.step();lt=performance.now();return}const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;const k=keys,t=n*.001;
+ return{_cs:()=>cs,tick,swap,cine:()=>!!cs,cineStep,pose,veiled:()=>veil>0||!!cs,hitDecoy:()=>{if(cs)return true;if(veil>0&&swp){endVeil(true);return true}return false},sight:()=>on(),on,ecl:()=>eK,eclipsing:()=>ecl>0,_t:{step,vanish,bolt,grab,night,eclipse,cd,cpos:()=>cpos()}}})();
+function stepPlayer(){if(pl.dead&&MP.spectating()){MP.specCam();return}if(SH.carrying()){SH.camUpdate();return}if(CRY.busy()){CRY.camUpdate();return}if(GOB.busy()){GOB.camUpdate();return}if(XM.busy()){XM.camUpdate();return}if(ANG.busy()){ANG.camUpdate();return}if(SKW.busy()){SKW.camUpdate();return}if(CR2.busy()){CR2.camUpdate();return}if(MAN&&MAN.busy()){MAN.camUpdate();lt=performance.now();return}if(PKL.driving()){PKL.drive();lt=performance.now();return}if(SHP.cine()){SHP.cineStep();lt=performance.now();return}if(BOATR.on()){BOATR.step();lt=performance.now();return}const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;const k=keys,t=n*.001;
 if(pl.dead&&pl.down){crawl(dt);return}
 if(pl.dead){pl.deathT+=dt;const e=Math.min(1,pl.deathT*1.8),tx=(KAT?KAT[0]:SH.eaten()?SH.x():bf.x)-pl.x,tz=(KAT?KAT[1]:SH.eaten()?SH.z():bf.z)-pl.z,hd=Math.max(.5,Math.hypot(tx,tz)),ay=Math.atan2(-tx,-tz);let dy=ay-wyaw;while(dy>PI)dy-=2*PI;while(dy<-PI)dy+=2*PI;wyaw+=dy*Math.min(1,dt*5);wp+=(Math.atan2(2.2-(pl.y+.35),hd)-wp)*Math.min(1,dt*3);
 cam.rotation.set(wp,wyaw,e*1.25,'YXZ');cam.position.set(pl.x,pl.y+1.7-1.4*e,pl.z);if(pl.deathT>.9){const d=document.getElementById('dead');d.style.display='flex';d.style.opacity=1}cp.copy(cam.position);return}
@@ -1364,6 +1383,7 @@ cp.copy(cam.position);if(hudB){hudB.style.width=pl.stam*100+'%';hudB.style.backg
 const toggleFly=()=>{fly=!fly;document.getElementById('x').textContent='Fly: '+(fly?'on':'off');if(fly)cp.copy(cam.position);else{pl.x=cp.x;pl.z=cp.z;pl.y=GH(pl.x,pl.z);pl.vy=0;pl.vx=pl.vz=0;pl.ground=true}};
 document.getElementById('x').onclick=toggleFly;addEventListener('keydown',e=>{if(e.code==='KeyF')toggleFly()});
 function killPlayer(quiet){
+ if(typeof SHP!=='undefined'&&SHP.cine())return;
  if(typeof SHP!=='undefined'&&SHP.hitDecoy()){try{const q=MONS.pos();if(q)MONS.put(q.x,q.z)}catch(e){}return}
  if(pl.down&&!ended)return;   // already down: only bleeding out (or the server) ends it, so teammates really get their 30 seconds
  if(!pl.down&&!ended&&(()=>{try{return MP.on()&&MP.alivePeers()>0}catch(e){return false}})()){pl.dead=true;pl.down=true;pl.downT=DOWN_T;pl.deathT=0;pl.revP=0;pl.revSeen=false;
@@ -1548,8 +1568,8 @@ shM.opacity=.07*dayF;glow.position.copy(cam.position).addScaledVector(sunD,250);
 glM.emissiveIntensity=1.2+1.6*nightF;lamp.intensity=1.2+2.2*nightF;iris.emissive.setHex(0xff9a20);iris.emissiveIntensity=nightF*(bf.mode==='charge'||bf.mode==='stalk'||bf.mode==='track'?2.4:.6);
 wm.uniforms.sun.value.copy(e>0?sunD:moonD);wm.uniforms.skyC.value.set(hor[0]*.9+zen[0]*.1,hor[1]*.9+zen[1]*.1,hor[2]*.9+zen[2]*.1);wm.uniforms.lum.value=.3+.7*cl01(e/12+.4);
 hemi.intensity*=1-.95*insF;fl.intensity*=1-.95*insF;rim.intensity*=1-.95*insF;key.intensity*=1-.55*insF;
-{const k=typeof SHP!=='undefined'?SHP.ecl():0;if(k>.001){const z=skyM.uniforms.zen.value,h=skyM.uniforms.hor.value,cc=skyM.uniforms.cloudC.value;z.lerp(V3E.set(.015,.004,.03),k);h.lerp(V3E.set(.05,.02,.08),k);cc.lerp(V3E.set(.03,.015,.05),k);S.fog.color.lerp(CE.setRGB(.025,.01,.045),k);S.background.copy(S.fog.color);S.fog.density+=.014*k;
- key.intensity*=1-.92*k;rim.intensity*=1-.9*k;fl.intensity*=1-.9*k;hemi.intensity*=1-.75*k;hemi.color.lerp(CE.setRGB(.45,.3,.9),k);glow.material.opacity*=1-k;wm.uniforms.lum.value*=1-.7*k}}const h=Math.floor(vgt),m=Math.floor((vgt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
+{const k=typeof SHP!=='undefined'?SHP.ecl():0;if(k>.001){const z=skyM.uniforms.zen.value,h=skyM.uniforms.hor.value,cc=skyM.uniforms.cloudC.value;z.multiplyScalar(1-k);h.multiplyScalar(1-k);cc.multiplyScalar(1-k);S.fog.color.multiplyScalar(1-k);S.background.copy(S.fog.color);S.fog.density+=.05*k;
+ key.intensity*=1-k;rim.intensity*=1-k;fl.intensity*=1-k;hemi.intensity*=1-.985*k;hemi.color.lerp(CE.setRGB(.45,.3,.9),k);glow.material.opacity*=1-k;wm.uniforms.lum.value*=1-k;R.toneMappingExposure*=1-.35*k}}const h=Math.floor(vgt),m=Math.floor((vgt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
 if(!toldDusk&&e<3){toldDusk=true;toast('🌇 The sun is going down. Bigfoot keeps away from you by day, but not by night.')}
 if(!toldNight&&agg>=.4){toldNight=true;toast('🌙 Night has fallen. Something is hunting you.')}}
 // ---- inventory, hotbar, items, gun, map
@@ -5855,6 +5875,7 @@ function update(){
  let lo=1e9;legs.forEach(L=>{const h=L.hip.rotation.x,k=L.knee.rotation.x;lo=Math.min(lo,.85-.35*Math.cos(h)-.5*Math.cos(h+k))});
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
+ try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
@@ -9579,8 +9600,8 @@ gl_FragColor=vec4(c,1.);}`,{tS:{value:null},tB:{value:null},tR:{value:null},expo
  function render(vmOn){R.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H)resize(sz.x,sz.y);
   const wv=performance.now()-WARPT<300?WARPV:0,wt=performance.now()*.001,fov0=cam.fov;comp.uniforms.wv.value=wv;comp.uniforms.wz.value=performance.now()-WARPT<300?WARPZ:0;
   if(wv>.002){cam.rotateZ(wv*.07*Math.sin(wt*.47)+wv*.025*Math.sin(wt*1.9));cam.fov=fov0+wv*7*Math.sin(wt*.33);cam.updateProjectionMatrix()}
-  R.setRenderTarget(main);R.clear();R.render(S,cam);
-  if(vmOn){R.autoClear=false;R.clearDepth();R.render(VS,cam);R.autoClear=true}
+  R.setRenderTarget(main);const czn=typeof SHP!=='undefined'&&SHP.cine();let fi1=0,fi2=0;if(czn){fi1=fl2.intensity;fi2=flashL.intensity;fl2.intensity=0;flashL.intensity=0}R.clear();R.render(S,cam);if(czn){fl2.intensity=fi1;flashL.intensity=fi2}
+  if(vmOn&&!czn){R.autoClear=false;R.clearDepth();R.render(VS,cam);R.autoClear=true}
   const hi=q==='high',U=comp.uniforms;
   if(hi){let src=main.texture,sw=W,sh=H;
    for(let i=0;i<NM;i++){down.uniforms.src.value=src;down.uniforms.px.value.set(1/sw,1/sh);down.uniforms.first.value=i?0:1;pass(down,mips[i],true);src=mips[i].texture;sw=mips[i].width;sh=mips[i].height}
