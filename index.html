@@ -292,7 +292,7 @@ const arcH0=(x,z)=>{const lx=x-ARCX,lz=z-ARCZ,d=Math.hypot(lx,lz),cr=arcCoast(x,
 // the station sits on a level shelf
 const arcH=(x,z)=>{let h=arcH0(x,z);const d=Math.hypot(x-ARCOUT[0],z-ARCOUT[1]);if(d<75){const h0=arcH0(ARCOUT[0],ARCOUT[1]);h+=(h0-h)*(1-sm(d,42,75))}return h};
 const arcLand=(x,z,m=0)=>Math.hypot(x-ARCX,z-ARCZ)<860*ARK-m&&arcH(x,z)>WATER+.15;
-var FLATK=0;const FLATH=1;const gy=(x,z)=>{const h=gyT(x,z);return FLATK>0?h+(FLATH-h)*FLATK:h};const gyT=(x,z)=>{if(x>2600)return 0;if(x<-2600)return arcH(x,z);const h0=gy0(x,z),t=1-sm(Math.hypot(x-CV[0],z-CV[1]),5,16);let h=h0+(FLc-h0)*t;const L=CRAT.length&&crNear(x,z);
+var FLATK=0,PULSE={x:0,y:0,z:0,w:0};const FLATH=1;function inPulse(x,z){return PULSE.w>0&&(x-PULSE.x)*(x-PULSE.x)+(z-PULSE.y)*(z-PULSE.y)<PULSE.z*PULSE.z}const gy=(x,z)=>inPulse(x,z)?FLATH:gyT(x,z);const gyT=(x,z)=>{if(x>2600)return 0;if(x<-2600)return arcH(x,z);const h0=gy0(x,z),t=1-sm(Math.hypot(x-CV[0],z-CV[1]),5,16);let h=h0+(FLc-h0)*t;const L=CRAT.length&&crNear(x,z);
  if(L)for(const c of L){const dx=x-c.x,dz=z-c.z,q=dx*dx+dz*dz;if(q>c.r*c.r*1.9)continue;const d=Math.sqrt(q)/c.r;h+=c.a*c.dp*((d<1?-(1-d*d):0)+.22*Math.exp(-((d-1)/.16)*((d-1)/.16)))}return h};
 const caveL=(x,z)=>{const dx=x-CV[0],dz=z-CV[1],c=Math.cos(CVa),s=Math.sin(CVa);return[dx*c-dz*s,dx*s+dz*c]};
 const caveIn=(lx,lz)=>(Math.abs(lx)<3.3&&lz>0&&lz<31)||Math.hypot(lx,lz-38)<7.6||(Math.abs(lx)<2.5&&lz>44&&lz<68)||Math.hypot(lx,lz-76)<8.8;
@@ -1109,7 +1109,7 @@ const LAND=(()=>{const X=TWP[0],Z=TWP[1],y0=gy(X,Z),H=TWY-y0,Yv=new T.Vector3(0,
  const spot={x:X,z:Z+.95};
  const prompt=()=>{if(TWC.on||pl.dead)return null;const d=Math.hypot(pl.x-spot.x,pl.z-spot.z);if(d<1.4&&pl.y<y0+1.5)return'[E] Climb the radio tower';if(pl.y>TWY-.6&&d<1.3)return'[E] Climb down';return null};
  addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!started||pl.dead)return;const pr=prompt();if(!pr)return;TWC.on=true;TWC.x=spot.x;TWC.z=spot.z;pl.vx=pl.vz=pl.vy=0;if(pl.y>TWY-1)pl.y=TWY-.25;toast(pl.y>y0+5?'Climbing down… [W]/[S] to climb, [Space] to let go':'Climbing… [W]/[S] to climb, [Space] to let go')});
- function collide(){if(FLATK>.5)return;if(Math.hypot(pl.x-X,pl.z-Z)>12)return;
+ function collide(){if(inPulse(pl.x,pl.z))return;if(Math.hypot(pl.x-X,pl.z-Z)>12)return;
   if(pl.y<y0+3.5)for(const sx of[-1,1])for(const sz of[-1,1]){const lx=X+sx*3,lz=Z+sz*3,dx=pl.x-lx,dz=pl.z-lz,d=Math.hypot(dx,dz);if(d<.5&&d>1e-4){pl.x=lx+dx/d*.5;pl.z=lz+dz/d*.5}}
   if(pl.y<y0+2.3){const cx=X+6.5,cz=Z-.5,dx=pl.x-cx,dz=pl.z-cz,ox=1.7-Math.abs(dx),oz=1.4-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)pl.x+=Math.sign(dx)*ox;else pl.z+=Math.sign(dz)*oz}}
   if(pl.y>TWY-1.2){pl.x=Math.max(X-1.55,Math.min(X+1.55,pl.x));pl.z=Math.max(Z-1.55,Math.min(Z+1.55,pl.z))}
@@ -1217,7 +1217,7 @@ const SITES=(()=>{const L=[],BOX=[],SPOTS=[],LAMPS=[],GLOWT=(()=>{const c=docume
   try{updateHotbar()}catch(e){}try{sfx('wood',.5)}catch(e){}return true}
  addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat)return;if(useE()){e.stopImmediatePropagation()}},true);
  addEventListener('keydown',e=>{if(e.code==='Escape'&&ov.style.display==='flex')close()});
- function collide(){if(FLATK>.5)return;for(const b of BOX){const dx=pl.x-b.x,dz=pl.z-b.z;if(Math.abs(dx)>12||Math.abs(dz)>12)continue;if(b.top!=null&&pl.y>b.top-.2)continue;const r=.35;
+ function collide(){if(inPulse(pl.x,pl.z))return;for(const b of BOX){const dx=pl.x-b.x,dz=pl.z-b.z;if(Math.abs(dx)>12||Math.abs(dz)>12)continue;if(b.top!=null&&pl.y>b.top-.2)continue;const r=.35;
   if(b.round){const q=Math.hypot(dx/(b.hx+r),dz/(b.hz+r));if(q<1&&q>1e-4){pl.x=b.x+dx/q;pl.z=b.z+dz/q}continue}
   const c=Math.cos(b.a),s=Math.sin(b.a),lx=dx*c-dz*s,lz=dx*s+dz*c,ox=b.hx+r-Math.abs(lx),oz=b.hz+r-Math.abs(lz);
   if(ox>0&&oz>0){let nx=lx,nz=lz;if(ox<oz)nx=Math.sign(lx)*(b.hx+r);else nz=Math.sign(lz)*(b.hz+r);pl.x=b.x+nx*c+nz*s;pl.z=b.z-nx*s+nz*c}}}
@@ -1240,7 +1240,7 @@ const GLOW=(()=>{let n=0;const L=[],MAX=14,mat=new T.MeshBasicMaterial({color:0x
 // dock posts stick up past the deck: walk around them, not through them
 function dockCollide(){try{boatCollide()}catch(e){}const D=DOCK;if(!D||ARCON||(MAN&&MAN.on))return;const dx=pl.x-D.x,dz=pl.z-D.z;if(dx*dx+dz*dz>400)return;const lx=dx*D.c-dz*D.s,lz=dx*D.s+dz*D.c;if(pl.y>.6)return;
  for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const qx=lx-sd,qz=lz-i*1.4,d=Math.hypot(qx,qz),r=.32;if(d<r&&d>1e-4){const nx=sd+qx/d*r,nz=i*1.4+qz/d*r;pl.x=D.x+nx*D.c+nz*D.s;pl.z=D.z-nx*D.s+nz*D.c;return}}}
-function collide(){if(FLATK>.5)return;const cx=Math.floor(pl.x/CELL),cz=Math.floor(pl.z/CELL);
+function collide(){if(inPulse(pl.x,pl.z))return;const cx=Math.floor(pl.x/CELL),cz=Math.floor(pl.z/CELL);
 for(let a=cx-1;a<=cx+1;a++)for(let b=cz-1;b<=cz+1;b++){const c=CH.get(a+','+b);if(!c||!c.pl)continue;for(const t of c.pl){const dx=pl.x-t.x,dz=pl.z-t.z,rr=(.28+t.H*.011)*.9+.3,d2=dx*dx+dz*dz;if(d2<rr*rr&&d2>1e-6){const d=Math.sqrt(d2),k=(rr-d)/d;pl.x+=dx*k;pl.z+=dz*k}}}
 {const d=Math.hypot(pl.x-bf.x,pl.z-bf.z);if(d<1.2){const k=(1.2-d)/Math.max(d,1e-4);pl.x+=(pl.x-bf.x)*k;pl.z+=(pl.z-bf.z)*k}}
 cabinCollide();caveCollide();abCollide();dockCollide();LAND.collide();SITES.collide();ARC.collide();PKL.collide();if(MAN&&MAN.on)MAN.collide()}
@@ -1320,7 +1320,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
   if(ecl>0&&!cs&&!on())release();
   if(glideDown){const g=gy(pl.x,pl.z);if(pl.y>g+.3&&!pl.dead){pl.vy=Math.max(pl.vy||0,-3.2);if(Math.random()<dt*8)puff(pl.x,pl.y,pl.z,1,.6)}else glideDown=false}
   // the eclipse's darkness comes and goes smoothly, for everyone in the game (others see it if any player has one going)
-  let want=ecl>0&&!(cs&&cs.t<2.9)?1:0;try{if(MP.peerEcl&&MP.peerEcl())want=1}catch(e){}eK+=(want-eK)*Math.min(1,dt*(want>eK?.9:1.4));{const q=Math.max(0,Math.min(1,(eK-.02)/.96));FLATK=q<.001?0:q*q*(3-2*q)}
+  let want=ecl>0&&!(cs&&cs.t<2.9)?1:0;try{if(MP.peerEcl&&MP.peerEcl())want=1}catch(e){}eK+=(want-eK)*Math.min(1,dt*(want>eK?.32:1.4));{const q=Math.max(0,Math.min(1,(eK-.02)/.96));FLATK=q<.001?0:q*q*(3-2*q)}
   if(ecl>0&&!(MP.rep&&MP.rep()))off+=dt*.6;   // the creature's clock runs at 40%
   if(dash>0){dash-=dt;const sp=dash>0?(hyper()?60:50):9;pl.vx=dx*sp;pl.vz=dz*sp;if(Math.random()<.7)puff(pl.x,pl.y,pl.z,1,.8)}
   if(veil>0){veil-=dt;if(dec&&dec.traverse&&Math.random()<dt*6)puff(dec.userData.x,dec.userData.y,dec.userData.z,1,.7);if(veil<=0||!on())endVeil(false)}
@@ -1553,23 +1553,57 @@ const elev=t=>{if(t>=5.5&&t<20)return 65*Math.sin(PI*(t-5.5)/14.5);const tn=t>=2
 const cl01=v=>Math.max(0,Math.min(1,v)),flashL=new T.PointLight(0xffffff,0,45,1.4);S.add(flashL);
 const fl2=new T.SpotLight(0xfff2d8,0,55,.45,.6,1.3);fl2.position.set(.12,-.1,0);fl2.target.position.set(0,0,-8);S.add(cam);cam.add(fl2);cam.add(fl2.target);
 
-// ---- Eclipse: the whole map squashes flat into one black shadow plain under a blood-red moon.
-// Heights already flatten in gy(); here everything that stands still (terrain, trees, rocks, buildings, water) is squashed
-// down onto the plain at draw time, and hidden once it is flat. Anything that moves (players, creatures, effects) is left alone.
-const FLATR=(()=>{const seen=new Map();let t0=0,act=0;const MD=new T.Vector3(0,.4,-1).normalize();
-  const pm=new T.ShaderMaterial({fog:false,uniforms:{L:{value:MD},k:{value:0},tm:{value:0}},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-   fragmentShader:'uniform vec3 L;uniform float k;uniform float tm;varying vec3 vW;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}void main(){vec3 v=normalize(vW-cameraPosition);vec2 q=vW.xz*.35+vec2(tm*.05,tm*.03);vec3 n=normalize(vec3((ns(q)-.5)*.06,1.,(ns(q+7.3)-.5)*.06));vec3 r=reflect(v,n);float d=max(dot(r,L),0.);float s=pow(d,90.)*1.1+pow(d,12.)*.16+pow(d,3.)*.03;float far=smoothstep(40.,900.,length(vW.xz-cameraPosition.xz));float rp=ns(vW.xz*.08+vec2(tm*.02,0.))*ns(vW.xz*.3-vec2(0.,tm*.04));vec3 c=vec3(.007,.004,.006)+vec3(.85,.06,.035)*s*(1.-far*.6)+vec3(.03,.003,.003)*rp*(1.-far);c=mix(c,vec3(.07,.006,.005),pow(far,1.6)*k);gl_FragColor=vec4(c,1.);}'});
-  const plain=new T.Mesh(new T.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),pm);plain.frustumCulled=false;plain.visible=false;plain.renderOrder=-1;plain.userData.flatKeep=1;S.add(plain);
+// ---- Eclipse: a pulse of darkness rolls out from where it was cast across the whole map. Everything that stands still (terrain,
+// trees, rocks, buildings, water) vanishes as the wave reaches it, until nothing is left but black. Releasing the Eclipse pulls the
+// wave back in and the world returns. Anything that moves (players, creatures, effects) is left alone.
+const FLATR=(()=>{const seen=new Map();let prep=0,ph='off',t=0,t0=0,lastK=0,Rin=0;const RMAX=2700,TOUT=6.5,MD=new T.Vector3(0,.4,-1).normalize(),PZ={value:new T.Vector4(0,0,0,0)};
+  // the black ground left behind (only inside the wave)
+  const pm=new T.ShaderMaterial({fog:false,uniforms:{P:PZ},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:'uniform vec4 P;varying vec3 vW;void main(){if(distance(vW.xz,P.xy)>P.z)discard;gl_FragColor=vec4(0.,0.,0.,1.);}'});
+  const plain=new T.Mesh(new T.PlaneGeometry(8000,8000).rotateX(-Math.PI/2),pm);plain.frustumCulled=false;plain.visible=false;plain.userData.flatKeep=1;S.add(plain);
+  // the wave itself: a wall of black smoke with a faint violet-red edge where it touches the ground
+  const wm=new T.ShaderMaterial({fog:false,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{tm:{value:0},a:{value:1}},
+   vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform float tm;uniform float a;varying vec2 vU;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}void main(){float y=vU.y;float n=ns(vec2(vU.x*220.,y*6.-tm*1.6))*.6+ns(vec2(vU.x*600.,y*14.-tm*3.))*.4;float body=smoothstep(.62+n*.35,0.,y);float rim=exp(-y*40.)*(.6+.4*n);float fr=pow(n,3.)*body;vec3 c=vec3(.55,.08,.75)*rim*1.6+vec3(.7,.05,.04)*rim*n+vec3(.16,.02,.24)*fr;gl_FragColor=vec4(c,clamp(body*.94+rim*.6,0.,1.)*a);}'});
+  const wall=new T.Mesh(new T.CylinderGeometry(1,1,1,160,1,true),wm);wall.geometry.translate(0,.5,0);wall.frustumCulled=false;wall.visible=false;wall.renderOrder=5;wall.userData.flatKeep=1;S.add(wall);
   const keep=c=>c.isLight||c.isCamera||c.isSprite||c.isPoints||c.userData.flatKeep||(c.material&&c.material.side===T.BackSide);
-  const saved=[];
-  function pre(){const n=performance.now();if(FLATK>0&&!act){act=1;t0=n}else if(FLATK<=0&&act)act=0;
-    for(const c of S.children){const p=c.position;let r=seen.get(c);if(!r){seen.set(c,r={x:p.x,y:p.y,z:p.z,m:0});continue}if(p.x!==r.x||p.y!==r.y||p.z!==r.z){r.x=p.x;r.y=p.y;r.z=p.z;r.m=n}}
-    plain.visible=FLATK>0;if(!FLATK)return;const k=FLATK,lim=t0-30000;pm.uniforms.k.value=k;pm.uniforms.tm.value=n*.001;
-    plain.position.set(cam.position.x,-60+(FLATH+60-.03)*k*k*k*k,cam.position.z);
-    for(const c of S.children){if(keep(c)||!c.visible)continue;const r=seen.get(c);if(r&&r.m>lim)continue;
-      saved.push(c,c.position.y,c.scale.y);if(k>.985){c.visible=false;continue}c.position.y=c.position.y*(1-k)+FLATH*k;c.scale.y*=Math.max(.001,1-k)}}
-  function post(){for(let i=0;i<saved.length;i+=3){const c=saved[i];c.visible=true;c.position.y=saved[i+1];c.scale.y=saved[i+2]}saved.length=0}
-  return{pre,post,moon:p=>{MD.copy(p).sub(cam.position).normalize()},_plain:plain}})();
+  // built-in materials of the still world learn to vanish inside the wave
+  const patched=new WeakSet(),BUILT=m=>m&&(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial);
+  function patch(m){if(patched.has(m)||!BUILT(m))return;patched.add(m);const prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+   m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uPZ=PZ;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPZ;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvPZ=(modelMatrix*q).xyz;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPZ;uniform vec4 uPZ;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(uPZ.w>0.&&distance(vPZ.xz,uPZ.xy)<uPZ.z)discard;')};
+   m.customProgramCacheKey=()=>key+'|pz';m.needsUpdate=true}
+  const mats=(o,f)=>o.traverse(q=>{if(q.isMesh&&q.material)for(const m of(Array.isArray(q.material)?q.material:[q.material]))f(m)});
+  const stat=(c,lim)=>{if(keep(c))return false;const r=seen.get(c);return !(r&&r.m>lim)};
+  function start(){const lim=t0-30000,dyn=new Set();for(const c of S.children)if(!stat(c,lim))mats(c,m=>dyn.add(m));
+   for(const c of S.children)if(stat(c,lim)){mats(c,m=>{if(!dyn.has(m))patch(m)});const r=seen.get(c);if(r&&!r.bs&&!c.isInstancedMesh){try{const b=new T.Box3().setFromObject(c);if(!b.isEmpty()){r.bs=b.getBoundingSphere(new T.Sphere())}}catch(e){}}}}
+  const saved=[],CP=new T.Vector3();
+  function pre(){const n=performance.now(),dt=Math.min(.1,(n-(pre.l||n))/1000);pre.l=n;
+    for(const c of S.children){const p=c.position;let r=seen.get(c);if(!r){seen.set(c,r={x:p.x,y:p.y,z:p.z,m:0});continue}if(p.x!==r.x||p.y!==r.y||p.z!==r.z){r.x=p.x;r.y=p.y;r.z=p.z;r.m=n;r.bs=null}}
+    // the phases: off -> out (the wave rolls outward) -> done (all dark) -> in (released: the wave pulls back) -> off
+    // teach the materials during the cutscene, so the one-off shader rebuild happens while the camera is busy
+    if(ph==='off'){let c=false;try{c=SHP.cine()}catch(e){}if(c&&!prep){prep=1;t0=n;start()}else if(!c&&!FLATK)prep=0}
+    if(ph==='off'&&FLATK>0){ph='out';t=0;t0=n;PULSE.x=pl.x;PULSE.y=pl.z;try{const c=SHP._cs&&SHP._cs();if(c){PULSE.x=c.x0;PULSE.y=c.z0}}catch(e){}start();try{boom()}catch(e){}}
+    if((ph==='out'||ph==='done')&&FLATK<lastK-1e-4&&FLATK<.97){ph='in';Rin=PULSE.z}
+    lastK=FLATK;
+    if(ph==='out'){t+=dt;const u=Math.min(1,t/TOUT);PULSE.z=Math.max(.5,RMAX*Math.pow(u,1.7));if(u>=1)ph='done'}
+    else if(ph==='done')PULSE.z=RMAX;
+    else if(ph==='in'){PULSE.z=Rin*FLATK*FLATK;if(FLATK<=.001||PULSE.z<.5)ph='off'}
+    PULSE.w=ph==='off'?0:1;PZ.value.set(PULSE.x,PULSE.y,PULSE.z,PULSE.w);
+    plain.visible=PULSE.w>0;wall.visible=(ph==='out'||ph==='in')&&PULSE.z>1;if(!PULSE.w)return;
+    plain.position.set(cam.position.x,FLATH-.03,cam.position.z);
+    wall.position.set(PULSE.x,FLATH-40,PULSE.y);wall.scale.set(PULSE.z,Math.min(420,40+PULSE.z*.9),PULSE.z);wm.uniforms.tm.value=n*.001;wm.uniforms.a.value=ph==='out'?Math.min(1,(1-Math.min(1,t/TOUT))*4):1;
+    // what the wave has passed over is gone; once it is done, the whole still world is
+    const lim=t0-30000,R2=PULSE.z;for(const c of S.children){if(!c.visible||!stat(c,lim))continue;let hide=ph==='done';
+     if(!hide){const r=seen.get(c);if(r&&r.bs){CP.copy(r.bs.center);hide=Math.hypot(CP.x-PULSE.x,CP.z-PULSE.y)+r.bs.radius<R2}}
+     if(hide){c.visible=false;saved.push(c)}}}
+  function post(){for(const c of saved)c.visible=true;saved.length=0}
+  // a deep, falling boom as the wave leaves
+  function boom(){if(typeof AC==='undefined'||!AC)return;const t0=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(90,t0);o.frequency.exponentialRampToValueAtTime(24,t0+3.5);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.9,t0+.08);g.gain.exponentialRampToValueAtTime(.0001,t0+4);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+4.1);
+   const L=AC.sampleRate*3,b=AC.createBuffer(1,L,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2);const s2=AC.createBufferSource(),f=AC.createBiquadFilter(),g2=AC.createGain();s2.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(900,t0);f.frequency.exponentialRampToValueAtTime(80,t0+3);g2.gain.value=.5;s2.connect(f);f.connect(g2);g2.connect(AC.destination);s2.start(t0)}
+  return{pre,post,moon:p=>{MD.copy(p).sub(cam.position).normalize()},_plain:plain,_ph:()=>ph,_wall:wall}})();
+
 const V3E=new T.Vector3(),CE=new T.Color();function skyTick(){const n=performance.now(),dt=Math.min(.1,(n-skT)/1000);skT=n;if(running()&&!LB.on){gt=(gt+dt*.01)%24;G.elapsed+=dt*.01;try{angerTick(dt)}catch(e){}}
 // the Loch Ness Monster is hunted by day: the sky runs from late morning to late afternoon across the same night's clock
 const vgt=(MON==='ln'&&MAP==='woods'&&!(MAN&&MAN.on)&&!ARCON)?10.5+((gt-19.5+24)%24)*.65:gt;
@@ -6143,7 +6177,7 @@ const PKL=(function(){
  addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!nearCounter()||(SHOP&&SHOP.isOpen()))return;sfx('wood',.25);if(SHOP)SHOP.open(LINES[li%LINES.length]);else toast('🧢 '+LINES[li%LINES.length]);li++});
  // ---------------- collision: the truck, the shack and the poles are solid
  const OB=[];{const t0=W(-3.2,1.3),s0=W(9.4,-1);OB.push({x:t0.x,z:t0.z,a:-PI/2,hx:1.02,hz:2.72});OB.push({x:s0.x+.4*Math.sin(PI/2),z:s0.z+.4*Math.cos(PI/2),a:PI/2,hx:SW/2+.75,hz:SD/2+.85})}
- function collide(){if(FLATK>.5)return;if(Math.hypot(pl.x-PK[0],pl.z-PK[1])>40)return;for(const b of OB){const dx=pl.x-b.x,dz=pl.z-b.z,c=Math.cos(b.a),s=Math.sin(b.a),lx=dx*c-dz*s,lz=dx*s+dz*c,r=.3,ox=b.hx+r-Math.abs(lx),oz=b.hz+r-Math.abs(lz);
+ function collide(){if(inPulse(pl.x,pl.z))return;if(Math.hypot(pl.x-PK[0],pl.z-PK[1])>40)return;for(const b of OB){const dx=pl.x-b.x,dz=pl.z-b.z,c=Math.cos(b.a),s=Math.sin(b.a),lx=dx*c-dz*s,lz=dx*s+dz*c,r=.3,ox=b.hx+r-Math.abs(lx),oz=b.hz+r-Math.abs(lz);
    if(ox>0&&oz>0){let nx=lx,nz=lz;if(ox<oz)nx=Math.sign(lx)*(b.hx+r);else nz=Math.sign(lz)*(b.hz+r);pl.x=b.x+nx*c+nz*s;pl.z=b.z-nx*s+nz*c}}
   for(const P of POLES){const dx=pl.x-P[0],dz=pl.z-P[1],d=Math.hypot(dx,dz);if(d<.42&&d>1e-4){pl.x=P[0]+dx/d*.42;pl.z=P[1]+dz/d*.42}}}
  const POLES=[[-7.6,-6.9],[3.6,7.9],[6.2,-7.6],[-10.8,5.6]].map(([f,s])=>{const w=W(f,s);return[w.x,w.z]});
