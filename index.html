@@ -5587,7 +5587,7 @@ const skinB=new THREE.MeshStandardMaterial({color:0x6a4230,roughness:.55});
 const boot=new THREE.MeshStandardMaterial({color:0x5b3c23,roughness:.55,onBeforeCompile:skinShade({f:140,a:.55,d:.0004,w:.12,m:0})}),sole=new THREE.MeshStandardMaterial({color:0x1e1c1a,roughness:.95}),
  lace=new THREE.MeshStandardMaterial({color:0x2a2219,roughness:.8}),metal=new THREE.MeshStandardMaterial({color:0x8d8b86,metalness:.85,roughness:.35});
 const hm=(c,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
-const HM={face:hm(0xffffff,.55,{vertexColors:true}),ear:hm(0x6a4230,.55),eye:hm(0xe4ddd2,.12),iris:hm(0x45627a,.1),lid:hm(0x5e3a2a,.55),lash:hm(0x1d140e,.8),hair:hm(0x2b1d13,.85),pupil:hm(0x080808,.05),cap:fab(0x3a4030,300),capB:fab(0x2c3124,300),neck:hm(0x6a4230,.55)};
+const HM={face:hm(0xffffff,.55,{vertexColors:true}),ear:hm(0x6a4230,.55),eye:hm(0xe4ddd2,.12),iris:hm(0x45627a,.1),lid:hm(0x5e3a2a,.55),lash:hm(0x1d140e,.8),hair:hm(0x2b1d13,.85),pupil:hm(0x080808,.05),cap:fab(0x3a4030,300),capB:fab(0x2c3124,300),neck:hm(0x6a4230,.55),shEye:(()=>{const m=new THREE.MeshBasicMaterial({color:0xf4f4f0});m.visible=false;return m})()};
 const headMats=Object.values(HM);
 const holder=new THREE.Group();GAME.add(holder);const root=new THREE.Group();root.rotation.order='YXZ';holder.add(root);
 let tgt=root;const off=new THREE.Vector3(),SPH=new THREE.SphereGeometry(1,24,16);
@@ -5729,6 +5729,7 @@ const headG=new THREE.Group();headG.name='pchHead';headG.position.set(0,1.532,.0
  for(let i=0;i<P.count;i++){const ux=P.getX(i),uy=P.getY(i),uz=P.getZ(i),r=headSculpt(ux,uy,uz),n=headNormal(ux,uy,uz);P.setXYZ(i,r[0],r[1],r[2]);Nn.setXYZ(i,n[0],n[1],n[2]);col[i*3]=r[3];col[i*3+1]=r[4];col[i*3+2]=r[5]}
  hg.setAttribute('color',new THREE.BufferAttribute(col,3));hg.computeBoundingSphere();put(hg,HM.face,0,0,0);
  for(const[m,p,r,rot]of HEADSPEC)ell(HM[m],p[0],p[1],p[2],r[0],r[1],r[2],...(rot||[0,0,0]));
+ for(const s of[-1,1])ell(HM.shEye,s*.03,.02,.0812,.0058,.0046,.003,.05,s*.12,0);
  // eyelids: an upper lid that rests over the top of the iris, and a lower lid
  const UL=new THREE.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI*.44),LL=new THREE.SphereGeometry(1,24,6,0,Math.PI*2,Math.PI*.7,Math.PI*.3),LS=new THREE.TorusGeometry(1,.07,4,24,Math.PI);
  for(const s of[-1,1]){const u=put(UL,HM.lid,s*.031,.017,.068);u.scale.setScalar(.01305);u.rotation.set(.3,0,-s*.06);const l=put(LL,HM.lid,s*.031,.017,.068);l.scale.setScalar(.0127);l.rotation.set(-.25,0,0);
@@ -5777,7 +5778,16 @@ function update(){
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
  if(show!==headOn){headOn=show;for(const m of headMats){m.colorWrite=show;m.depthWrite=show}}}
-return{update,rig:()=>({holder,root,legs,arms,headMats,headG})}
+// the Shadow outfit: skin, face, ears and eyes go flat black, and only the two small white eyes are left
+const SHB=0x050506,SHC=new Map(),SHL=[HM.ear,HM.neck,HM.eye,HM.iris,HM.lid,HM.lash,HM.hair,HM.pupil,skinB,nailM],SHALL=new Set([...SHL,HM.face,HM.shEye]);let SHD=false;
+function shadow(on){on=!!on;if(on===SHD)return;SHD=on;for(const m of SHL){if(on){SHC.set(m,[m.color.getHex(),m.roughness]);m.color.setHex(SHB);m.roughness=.97}else{const v=SHC.get(m);if(v){m.color.setHex(v[0]);m.roughness=v[1]}}}
+ HM.face.vertexColors=!on;HM.face.color.setHex(on?SHB:0xffffff);HM.face.roughness=on?.97:.55;HM.face.needsUpdate=true;HM.shEye.visible=on}
+// a copy of one of these materials as it looks without the Shadow (for other people built from your model)
+function fix(m,c){if(SHD&&SHC.has(m)){const v=SHC.get(m);c.color.setHex(v[0]);c.roughness=v[1]}if(m===HM.face&&SHD){c.vertexColors=true;c.color.setHex(0xffffff);c.roughness=.55}if(m===HM.shEye)c.visible=false;return c}
+// everything else you wear goes black too (boots' soles, buckles, laces, the knife, the watch): only the outfit's own colours are left to the outfit
+{const PB=[0x434b35,0x353c2a,0x4a4338,0x3b352c,0x8a8578,0x3a4030,0x2c3124,0x5b3c23];holder.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.color||m===HM.shEye||m===HM.face||SHALL.has(m)||PB.includes(m.color.getHex()))return;SHL.push(m);SHALL.add(m)})}
+const BASEC=new Map();function base(m){if(!BASEC.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;BASEC.set(m,fix(m,c))}return BASEC.get(m)}
+return{update,shadow,isShadow:()=>SHD,fix,base,affected:m=>SHALL.has(m),mats:()=>({face:HM.face,shEye:HM.shEye,all:SHALL}),rig:()=>({holder,root,legs,arms,headMats,headG})}
 })(T,S);
 
 
@@ -5997,8 +6007,8 @@ const PKL=(function(){
  function mkNPC(){if(npc||typeof PCH==='undefined'||!PCH.rig)return;const RIG=PCH.rig(),src=[];RIG.holder.traverse(o=>src.push(o));const cl=RIG.holder.clone(true),dst=[];cl.traverse(o=>dst.push(o));const map=o=>dst[src.indexOf(o)];
   const plaid=tex(128,128,(g,w,h)=>{g.fillStyle='#5a1e18';g.fillRect(0,0,w,h);g.fillStyle='rgba(15,12,10,.75)';for(let i=0;i<w;i+=32){g.fillRect(i,0,14,h);g.fillRect(0,i,w,14)}g.fillStyle='rgba(200,170,120,.25)';for(let i=0;i<w;i+=32){g.fillRect(i+20,0,2,h);g.fillRect(0,i+20,w,2)}},[3,3]);
   const flan=new T.MeshStandardMaterial({map:plaid,roughness:.95,side:T.DoubleSide}),hc=new Map();
-  cl.traverse(o=>{o.visible=true;if(!o.isMesh)return;let m=o.material;if(SKB.has(m)){m=SKB.get(m);o.material=m}if(RIG.headMats.includes(m)){if(!hc.has(m)){const c=m.clone();if(SKH.has(m))c.color.setHex(SKH.get(m));c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;hc.set(m,c)}o.material=hc.get(m)}
-   else if(m&&m.color&&(m.color.getHex()===0x434b35||m.color.getHex()===0x353c2a))o.material=flan});
+  cl.traverse(o=>{o.visible=true;if(!o.isMesh)return;let m=o.material;if(SKB.has(m)){m=SKB.get(m);o.material=m}if(RIG.headMats.includes(m)){if(!hc.has(m)){const c=m.clone();if(SKH.has(m))c.color.setHex(SKH.get(m));c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;PCH.fix(m,c);hc.set(m,c)}o.material=hc.get(m)}
+   else if(PCH.affected(m))o.material=PCH.base(m);else if(m&&m.color&&(m.color.getHex()===0x434b35||m.color.getHex()===0x353c2a))o.material=flan});
   {const pk=cl.getObjectByName('pchPack');if(pk)pk.visible=false}const rt=map(RIG.root)||cl;const cap=new T.MeshStandardMaterial({color:0x34402c,roughness:.9});
   mesh(new T.CylinderGeometry(.1,.108,.09,18),cap,rt,[0,1.66,.005],null,false);mesh(new T.CylinderGeometry(.11,.11,.012,18,1,false,-PI/2,PI),cap,rt,[0,1.625,.07],[0,0,0],false);
   const arms=RIG.arms.map(A=>({sh:map(A.sh),el:map(A.el),s:A.s})).filter(A=>A.sh&&A.el);shop.add(cl);cl.position.copy(npcAt);cl.rotation.y=0;
@@ -7299,8 +7309,8 @@ const QST=(function(){
  // a person cloned from the player's own model, re-dressed
  function person(jk,jkD,extra){const RIG=PCH.rig(),src=[];RIG.holder.traverse(o=>src.push(o));const cl=RIG.holder.clone(true),dst=[];cl.traverse(o=>dst.push(o));const map=o=>dst[src.indexOf(o)];
   const A=mat(jk,.92,{side:T.DoubleSide}),B=mat(jkD,.92,{side:T.DoubleSide}),hc=new Map();
-  cl.traverse(o=>{o.visible=true;if(!o.isMesh)return;let m=o.material;if(SKB.has(m)){m=SKB.get(m);o.material=m}if(RIG.headMats.includes(m)){if(!hc.has(m)){const c=m.clone();if(SKH.has(m))c.color.setHex(SKH.get(m));c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;hc.set(m,c)}o.material=hc.get(m)}
-   else if(m&&m.color){const h=m.color.getHex();if(h===0x434b35)o.material=A;else if(h===0x353c2a)o.material=B}});
+  cl.traverse(o=>{o.visible=true;if(!o.isMesh)return;let m=o.material;if(SKB.has(m)){m=SKB.get(m);o.material=m}if(RIG.headMats.includes(m)){if(!hc.has(m)){const c=m.clone();if(SKH.has(m))c.color.setHex(SKH.get(m));c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;PCH.fix(m,c);hc.set(m,c)}o.material=hc.get(m)}
+   else if(PCH.affected(m))o.material=PCH.base(m);else if(m&&m.color){const h=m.color.getHex();if(h===0x434b35)o.material=A;else if(h===0x353c2a)o.material=B}});
   {const pk=cl.getObjectByName('pchPack');if(pk)pk.visible=false}const rt=map(RIG.root)||cl;const P={cl,rt,legs:RIG.legs.map(L=>({hip:map(L.hip),knee:map(L.knee),s:L.s})).filter(L=>L.hip&&L.knee),arms:RIG.arms.map(a=>({sh:map(a.sh),el:map(a.el),s:a.s})).filter(a=>a.sh&&a.el),ph:0,yaw:0};
   if(extra)extra(rt);S.add(cl);return P}
  // poses: walking (speed in m/s), huddled on the ground, sitting in the truck bed, standing and talking
@@ -7687,7 +7697,8 @@ const SKIN=(function(){
   {id:'wolfman',n:'Wolfman Ranger',d:'Earned by documenting the Dogman. Dark brown waxed cotton.',doc:'d',c:[0x3e2c1e,0x2a1e14,0x3a3228,0x2a241c,0x6a5a48,0x3e2c1e,0x2a1e14,0x2a1c10]},
   {id:'crypto',n:'Cryptozoologist',d:'Earned by documenting 5 creatures. A tweed field coat with brass buttons.',docN:5,c:[0x6a5a44,0x4a3e2e,0x5a5242,0x484030,0xe8e2d0,0x5a4a36,0x3a3024,0x3a2414]},
   {id:'legend',n:'Night Watch Legend',d:'Earned by documenting 10 creatures. Black and gold.',docN:10,c:[0x141416,0xb08a2a,0x1c1c1e,0x121214,0xb08a2a,0x141416,0xb08a2a,0x1a1612]},
-  {id:'moonhunter',n:'Moon Hunter',d:'A shaggy fur cloak and an antlered skull helm hung with feathers and beads. Only one hunter in these woods wears it.',only:'bob3',pat:'fur',c:[0x4a3828,0x3a2a1c,0x3e3024,0x2c2219,0x2a2018,0xe2d8c2,0x8a6a48,0x3a2618]}];
+  {id:'shadow',n:'Shadow',d:'Nothing but a black shape and two small white eyes. Only one walker in these woods looks like this.',only:'bob3',shadow:1,c:[0x060607,0x060607,0x060607,0x060607,0x060607,0x060607,0x060607,0x060607]},
+   {id:'moonhunter',n:'Moon Hunter',d:'A shaggy fur cloak and an antlered skull helm hung with feathers and beads. Only one hunter in these woods wears it.',only:'bob3',pat:'fur',c:[0x4a3828,0x3a2a1c,0x3e3024,0x2c2219,0x2a2018,0xe2d8c2,0x8a6a48,0x3a2618]}];
  const BASE=[0x434b35,0x353c2a,0x4a4338,0x3b352c,0x8a8578,0x3a4030,0x2c3124,0x5b3c23];
  let own=LS('bnwSkins',[]),cur=LS('bnwSkin','ranger');if(!L.find(s=>s.id===cur))cur='ranger';
  let mix=LS('bnwMix',null),part='all';
@@ -7734,7 +7745,7 @@ const SKIN=(function(){
   // a bone-and-claw choker under the chin
   for(let i=0;i<11;i++){const a=(i-5)/5*1.15;const p=V(Math.sin(a)*1.0,-1.55,Math.cos(a)*1.05);seg(p,p.clone().add(V(0,-.32-(i%2)*.12,.08)),.06,.015,bone)}
   G.traverse(o=>{if(o.isMesh)o.castShadow=true});return G}
- const MODELS={propeller:propCap,moonhunter:skullHelm},isModelHat=h=>h==='nohat'||!!MODELS[h];
+ const MODELS={propeller:propCap,moonhunter:skullHelm,shadow:()=>{const g=new T.Group();g.name='shadowHat';return g}},isModelHat=h=>h==='nohat'||!!MODELS[h];
  let hatMode=null,capMeshes=[],propPCH=null;const hatObj={};
  function setHatPCH(h){hatMode=h;const sp=isModelHat(h);for(const m of capMeshes)m.visible=!sp;
   if(capMeshes.length)for(const k in MODELS){if(hatObj[k])continue;const big=capMeshes.find(m=>m.userData.crown)||capMeshes.reduce((a,b)=>b.scale.y>a.scale.y?b:a),g=MODELS[k](big.scale.x,big.scale.y,big.scale.z);g.position.copy(big.position);big.parent.add(g);hatObj[k]=g;if(k==='propeller')propPCH=g;
@@ -7757,8 +7768,8 @@ const SKIN=(function(){
    let e=[...M.values()].find(v=>v.src===m);if(!e){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;e={i,m:c,src:m};M.set(c,e);SKB.set(c,m)}o.material=e.m});return M}
  // the pieces: the shirt is the jacket, its trim and the shirt under it (and the jacket's pattern); the legs are the trousers and the boots
  function parts(){const c0=has(def(cur))?cur:'ranger',ok=id=>{if(isSpecial(id))return id;const s=L.find(q=>q.id===id);return s&&has(s)?id:c0};if(!mix||typeof mix!=='object')return{hat:c0,top:c0,legs:c0};return{hat:ok(mix.hat),top:ok(mix.top),legs:ok(mix.legs)}}
- function look(P){const h=hatDef(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat,helm:P.hat==='moonhunter'}}
- function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}try{setHatPCH(P.hat)}catch(e){}try{slM.color.setHex(s.c[0]);vmCuffM.color.setHex(s.c[1]);const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(slM.map!==tx){slM.map=tx;slM.needsUpdate=true}}catch(e){}}
+ function look(P){const h=hatDef(P.hat).c,t=def(P.top).c,l=def(P.legs).c;return{c:[t[0],t[1],l[2],l[3],t[4],h[5],h[6],l[7]],pat:def(P.top).pat,helm:P.hat==='moonhunter',sh:P.hat==='shadow'||P.top==='shadow'}}
+ function apply(x){const P=typeof x==='string'?{hat:x,top:x,legs:x}:x||parts(),s=look(P);if(!grab())return;for(const e of M.values()){e.m.color.setHex(s.c[e.i]);if(!e.head&&e.i===0){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(e.m.map!==tx){e.m.map=tx;e.m.needsUpdate=true}}}try{setHatPCH(P.hat)}catch(e){}try{PCH.shadow(s.sh)}catch(e){}try{if(skM.userData.c0==null)skM.userData.c0=skM.color.getHex();skM.color.setHex(s.sh?0x060607:skM.userData.c0)}catch(e){}try{slM.color.setHex(s.c[0]);vmCuffM.color.setHex(s.c[1]);const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(slM.map!==tx){slM.map=tx;slM.needsUpdate=true}}catch(e){}}
  function wear(id,pc){const s=pc==='hat'?hatDef(id):def(id);if(!has(s))return false;pc=pc||'all';
   if(pc==='all'){cur=id;mix=null}else{const P=parts();P[pc]=id;if(P.hat===P.top&&P.top===P.legs){cur=P.hat;mix=null}else mix=P}
   SV('bnwSkin',cur);SV('bnwMix',mix);apply(parts());render();return true}
@@ -7767,7 +7778,7 @@ const SKIN=(function(){
  function buy(id){const s=def(id);if(!s.buy||own.includes(id))return false;if(SHOP.cash()<s.buy)return false;SHOP.pay(-s.buy);own.push(id);SV('bnwSkins',own);wear(id);return true}
  // a small drawing of the outfit
  const hx=n=>'#'+n.toString(16).padStart(6,'0');
- function svg(s,w=84){const c=s.c.map(hx);return `<svg viewBox="0 -6 60 106" width="${w}" height="${w*100/60|0}"><ellipse cx="30" cy="97" rx="18" ry="3" fill="rgba(0,0,0,.35)"/><rect x="20" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="31" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="18" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="31" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="18" y="30" width="24" height="36" rx="6" fill="${c[0]}"/><rect x="27" y="31" width="6" height="22" fill="${c[4]}"/><rect x="18" y="58" width="24" height="5" fill="${c[1]}"/><rect x="10" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><rect x="41" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><circle cx="14.5" cy="62" r="3.5" fill="#c99a78"/><circle cx="45.5" cy="62" r="3.5" fill="#c99a78"/><circle cx="30" cy="20" r="9" fill="#c99a78"/>${s.helm?`<g fill="none" stroke="#8a6a48" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 Q14 8 9 -2 M15 7 L8 9 M12 2 L17 -4"/><path d="M36 12 Q46 8 51 -2 M45 7 L52 9 M48 2 L43 -4"/></g><path d="M19 20 Q19 8 30 8 Q41 8 41 20 L41 30 L19 30 Z" fill="#5a4634"/><path d="M22 15 Q30 5 38 15 L33 25 L27 25 Z" fill="#e4dac4"/><circle cx="26.5" cy="15" r="1.8" fill="#120e0a"/><circle cx="33.5" cy="15" r="1.8" fill="#120e0a"/><path d="M12 6 l-1 10 M48 6 l1 10" stroke="#ece2cc" stroke-width="2"/>`:`<path d="M20.5 17 Q30 6 39.5 17 Z" fill="${c[5]}"/><rect x="28" y="14" width="15" height="3" rx="1.5" fill="${c[6]}"/>`}</svg>`}
+ function svg(s,w=84){const c=s.c.map(hx);return `<svg viewBox="0 -6 60 106" width="${w}" height="${w*100/60|0}"><ellipse cx="30" cy="97" rx="18" ry="3" fill="rgba(0,0,0,.35)"/><rect x="20" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="31" y="62" width="9" height="30" rx="3" fill="${c[2]}"/><rect x="18" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="31" y="89" width="11" height="7" rx="2" fill="${c[7]}"/><rect x="18" y="30" width="24" height="36" rx="6" fill="${c[0]}"/><rect x="27" y="31" width="6" height="22" fill="${c[4]}"/><rect x="18" y="58" width="24" height="5" fill="${c[1]}"/><rect x="10" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><rect x="41" y="32" width="9" height="28" rx="4" fill="${c[0]}"/><circle cx="14.5" cy="62" r="3.5" fill="${s.shadow?'#060607':'#c99a78'}"/><circle cx="45.5" cy="62" r="3.5" fill="${s.shadow?'#060607':'#c99a78'}"/><circle cx="30" cy="20" r="9" fill="${s.shadow?'#060607':'#c99a78'}"/>${s.shadow?'<circle cx="26.8" cy="19" r="1.3" fill="#f4f4f0"/><circle cx="33.2" cy="19" r="1.3" fill="#f4f4f0"/>':s.helm?`<g fill="none" stroke="#8a6a48" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 Q14 8 9 -2 M15 7 L8 9 M12 2 L17 -4"/><path d="M36 12 Q46 8 51 -2 M45 7 L52 9 M48 2 L43 -4"/></g><path d="M19 20 Q19 8 30 8 Q41 8 41 20 L41 30 L19 30 Z" fill="#5a4634"/><path d="M22 15 Q30 5 38 15 L33 25 L27 25 Z" fill="#e4dac4"/><circle cx="26.5" cy="15" r="1.8" fill="#120e0a"/><circle cx="33.5" cy="15" r="1.8" fill="#120e0a"/><path d="M12 6 l-1 10 M48 6 l1 10" stroke="#ece2cc" stroke-width="2"/>`:`<path d="M20.5 17 Q30 6 39.5 17 Z" fill="${c[5]}"/><rect x="28" y="14" width="15" height="3" rx="1.5" fill="${c[6]}"/>`}</svg>`}
  // the title screen picker
  // ---- the loadout preview: your own character, turning slowly, in whatever you pick
  let sel=null,PV=null,P0caps=null;
@@ -7855,7 +7866,9 @@ const SKIN=(function(){
  #ldInfo{padding:10px 2px 0}#ldInfo b{display:block;font:600 17px var(--sans,system-ui);color:#eef3e4}#ldInfo i{display:block;font:13px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:4px 0 6px}#ldInfo em{font:600 11px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#a8d08a}#ldInfo em.lk{color:#c8b070}
  @media (max-width:700px){.ld-l{flex:1 1 100%;position:static}#ldPrev{width:100%;height:300px}}`;document.head.appendChild(css);
  // other players' avatars wear their outfit
- function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=bd.length===2&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1};a.cl.scale.set(bb.w,bb.h,bb.w);id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
+ const SHM={};function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=bd.length===2&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1};a.cl.scale.set(bb.w,bb.h,bb.w);id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
+  if(a.pch&&a.sparts&&a.shOn!==!!s.sh){a.shOn=!!s.sh;const SM=PCH.mats();if(!SHM.b){SHM.b=new T.MeshStandardMaterial({color:0x050506,roughness:.97});SHM.e=new T.MeshBasicMaterial({color:0xf4f4f0})}
+   for(const P of a.sparts){if(P.src===SM.shEye)P.o.material=a.shOn?SHM.e:P.m0;else if(SM.all.has(P.src))P.o.material=a.shOn?SHM.b:P.m0}}
   if(a.pch){for(const i in a.pm)a.pm[i].color.setHex(s.c[i]);const hid=q.length===3?q[2]:q[0],spc=isModelHat(hid);for(const o of a.capMs)o.visible=!spc;a.hats=a.hats||{};
    if(MODELS[hid]&&!a.hats[hid]&&a.crown){const c=a.crown,g=MODELS[hid](c.s.x,c.s.y,c.s.z);g.position.copy(c.p);a.headG.add(g);a.hats[hid]=g;if(hid==='propeller')a.prop=g}for(const k in a.hats)a.hats[k].visible=k===hid;
    const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(a.pm[0]&&a.pm[0].map!==tx){a.pm[0].map=tx;a.pm[0].needsUpdate=true}return}if(!a.mats){a.mats={};const want={jk:AVM.jk,pt:AVM.pt,ht:AVM.ht,bt:AVM.bt};for(const k in want)a.mats[k]=want[k].clone();a.cl.traverse(o=>{if(!o.isMesh)return;for(const k in want)if(o.material===want[k])o.material=a.mats[k]})}
@@ -8734,7 +8747,7 @@ const MP=(function(){
   OWN.to=bp&&bd+(MON==='mn'?(threatAny()&&!pl.dead?6:3):(threatAny()&&!pl.dead?18:14))<myD?bp.peer:null}       // hand the creature to whoever is now clearly closer to it
  // ---------------- other players
  const AV={};let RIG=null,HM=null,LPOOL=null;
- function headClone(m){if(!HM)HM=new Map();if(!HM.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;HM.set(m,c)}return HM.get(m)}
+ function headClone(m){if(PCH.affected&&PCH.affected(m))return PCH.base(m);if(!HM)HM=new Map();if(!HM.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;HM.set(m,c)}return HM.get(m)}
  function tagTex(txt,talk){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='600 26px system-ui,sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.45)';const w=Math.min(250,g.measureText(txt).width+34);g.fillRect(128-w/2,10,w,42);g.fillStyle=talk?'#ffd27a':'#e3efd6';g.fillText((talk?'🎤 ':'')+txt,128,41);const t=new T.CanvasTexture(c);return t}
  // other players wear the same detailed character as you: the parts of your model are merged once per joint and material
  // (so each player costs a few dozen draw calls), then every player gets their own copy of the outfit colours
@@ -8762,9 +8775,9 @@ const MP=(function(){
   return PCHT={bones:bones.map(b=>[b[0],b[1].position.clone(),b[1].rotation.clone(),b[2]]),parts,crown}}
  function mkAvPCH(){const TP=pchTemplate();if(!TP)return null;const cl=new T.Group(),B={},mats={};S.add(cl);
   for(const[k,p,r,par]of TP.bones){const g=new T.Group();g.position.copy(p);if(k==='head')g.rotation.copy(r);if(k==='root')g.rotation.order='YXZ';(par?B[par]:cl).add(g);B[k]=g}
-  const capMs=[];for(const P of TP.parts){let m;if(P.idx>=0){if(!mats[P.idx]){const c=P.m.clone();c.onBeforeCompile=P.m.onBeforeCompile;if(P.m.customProgramCacheKey)c.customProgramCacheKey=P.m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;c.color.setHex(PBASE[P.idx]);mats[P.idx]=c}m=mats[P.idx]}else m=P.head?headClone(P.m):P.m;
-   const o=new T.Mesh(P.g,m);o.castShadow=true;o.receiveShadow=true;B[P.bone].add(o);if(P.cap)capMs.push(o)}
-  return{cl,root:B.root,legs:[-1,1].map(s=>({hip:B['hip'+s],knee:B['knee'+s],ank:B['ank'+s],s})),arms:[-1,1].map(s=>({sh:B['sh'+s],el:B['el'+s],s})),pch:true,pm:mats,capMs,headG:B.head,crown:TP.crown}}
+  const capMs=[],sparts=[];for(const P of TP.parts){let m;if(P.idx>=0){if(!mats[P.idx]){const c=P.m.clone();c.onBeforeCompile=P.m.onBeforeCompile;if(P.m.customProgramCacheKey)c.customProgramCacheKey=P.m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;c.color.setHex(PBASE[P.idx]);mats[P.idx]=c}m=mats[P.idx]}else m=P.head||PCH.affected(P.m)?headClone(P.m):P.m;
+   const o=new T.Mesh(P.g,m);o.castShadow=true;o.receiveShadow=true;B[P.bone].add(o);if(P.cap)capMs.push(o);sparts.push({o,src:P.m,m0:m})}
+  return{cl,root:B.root,legs:[-1,1].map(s=>({hip:B['hip'+s],knee:B['knee'+s],ank:B['ank'+s],s})),arms:[-1,1].map(s=>({sh:B['sh'+s],el:B['el'+s],s})),pch:true,pm:mats,capMs,sparts,headG:B.head,crown:TP.crown}}
  let AVM=null;function mkAv(id){if(!AVM){const sm=(c,r=.9)=>new T.MeshStandardMaterial({color:c,roughness:r});AVM={jk:sm(0x434b35),pt:sm(0x4a4338),sk:sm(0xc99a78,.6),bt:sm(0x3b2a1c,.7),ht:sm(0x2e3528),cyl:new T.CylinderGeometry(1,1,1,10),sph:new T.SphereGeometry(1,14,10),box:new T.BoxGeometry(1,1,1)}}
   let PA=null;try{PA=mkAvPCH()}catch(e){console.warn(e);PA=null}if(PA){const tag=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,depthTest:true}));tag.scale.set(1.2,.3,1);S.add(tag);
    const beam=new T.Mesh(new T.ConeGeometry(1.6,9,18,1,true),new T.MeshBasicMaterial({color:0xfff1cc,transparent:true,opacity:.07,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));beam.geometry.translate(0,-4.5,0);beam.geometry.rotateX(Math.PI/2);S.add(beam);
