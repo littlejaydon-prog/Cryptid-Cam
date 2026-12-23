@@ -110,7 +110,7 @@ const originOk = o => !ORIGINS.length || ORIGINS.includes(o);
       if (s.st === "down" && s.by && now - s.rvAt > 3500) { s.by = null; s.acc = 0; }
     }
   }, 250);
-  const RANGE = { rifle: 330, revolver: 130, shotgun: 90, crossbow: 170, elephant: 330, railgun: 520 };
+  const RANGE = { rifle: 330, revolver: 130, shotgun: 90, crossbow: 170, elephant: 330, railgun: 520, shadow: 140 };
 
   const server = http.createServer((req, res) => {
     const h = { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };

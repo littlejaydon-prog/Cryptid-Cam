@@ -5,8 +5,8 @@
 const WOODS = ['bf', 'sh', 'w', 'm', 'g', 'd', 'c', 's', 'gm', 'lz', 'nd', 'cw', 'wc', 'jd', 'tb', 'ln', 'kp', 'by'];
 const HP = { bf: 240, sh: 380, w: 320, m: 200, g: 180, d: 220, c: 150, a: 700, s: 280, gm: 240, lz: 210, nd: 260, cw: 220, wc: 230, jd: 250, tb: 320, ln: 340, kp: 260, by: 300, ye: 340, k5: 240, am: 270, mh: 180, bn: 0, wa: 0, om: 0 };
 const BIG = { sh: 1, ye: 1, tb: 1, a: 1, bf: 1, am: 1, ln: 1, by: 1 };
-const DMG_MAX = { rifle: 16, revolver: 12, shotgun: 40, crossbow: 24, elephant: 48, railgun: 75 }; // per shot, with headroom
-const COOL = { rifle: .4, revolver: .18, shotgun: .8, crossbow: .5, elephant: .55, railgun: 1.2 };
+const DMG_MAX = { rifle: 16, revolver: 12, shotgun: 40, crossbow: 24, elephant: 48, railgun: 75, shadow: 130 }; // per shot, with headroom
+const COOL = { rifle: .4, revolver: .18, shotgun: .8, crossbow: .5, elephant: .55, railgun: 1.2, shadow: .05 };
 const ROLL = [['clear', 2.5], ['fog', 2], ['storm', 2], ['blood', 1.2], ['full', 1.5], ['batt', 1.3], ['car', 1.2], ['restless', 1.8]];
 const PAY = { clear: 1, fog: 1.5, storm: 1.25, blood: 2, full: 1, batt: 1, car: 1, restless: 1 };
 const MIS = ['holt', 'tower', 'record'];
@@ -48,6 +48,8 @@ function make(accounts) {
     hit(ch, who, user, d) {
       const w = W.get(ch); if (!w || w.dead || !w.hp || typeof d !== 'object') return null;
       if (d.k !== w.k) return null;
+      // the Shadow's powers only count for the one account that can wear it
+      if (d.w === 'shadow' && user !== 'bob3') return null;
       const wid = DMG_MAX[d.w] ? d.w : 'rifle', now = Date.now(), lk = who + ':' + wid;
       if (now - (w.last[lk] || 0) < COOL[wid] * 1000 * .8 && !d.splash) return null; w.last[lk] = now;
       const dmg = Math.max(0, Math.min(DMG_MAX[wid] * (d.splash ? .7 : 1), +d.dmg || 0)); if (!dmg) return null;
