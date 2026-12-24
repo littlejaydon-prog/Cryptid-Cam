@@ -7728,8 +7728,12 @@ const QST=(function(){
   const E=(m,p,sc,r)=>{const o=add(new T.SphereGeometry(1,28,18),m,g,p,r);o.scale.set(...sc);return o},Bx=(w,h,d,m,p,r,par=g)=>add(new T.BoxGeometry(w,h,d),m,par,p,r);
   const seg=(a,b,r0,r1,m,par=g)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=add(new T.CylinderGeometry(r1,r0,d.length(),14),m,par);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
   // the cabin: a long rounded body with a flat floor, open side doors, a glass nose and an engine hump on top
-  E(od,[0,1.75,.35],[1.38,1.25,2.9]);Bx(2.5,.25,4.2,odD,[0,.92,.3]);
-  for(const sx of[-1,1]){Bx(.04,1.15,2.0,blk,[sx*1.3,1.62,.35]);Bx(.06,1.25,.08,od,[sx*1.31,1.62,1.38]);Bx(.06,1.25,.08,od,[sx*1.31,1.62,-.68]);Bx(.08,.06,2.1,met,[sx*1.33,2.3,.35])}
+  {// the cabin shell, with real openings for the side doors (so you can see people climb in and sit in them), dark inside
+   const T1=1.2,T2=2.16,H=.35,pcs=[[0,PI*2,0,T1],[0,PI*2,T2,PI-T2],[H,PI-2*H,T1,T2-T1],[PI+H,PI-2*H,T1,T2-T1]],inM=mat(0x16180f,.95);inM.side=T.BackSide;
+   for(const[a,b,c,d]of pcs){const o=E(od,[0,1.75,.35],[1.38,1.25,2.9]);o.geometry.dispose();o.geometry=new T.SphereGeometry(1,40,24,a,b,c,d);o.material=od.clone();o.material.side=T.FrontSide;
+    const q=E(inM,[0,1.75,.35],[1.36,1.23,2.87]);q.geometry=new T.SphereGeometry(1,40,24,a,b,c,d)}}
+  Bx(2.5,.25,4.2,odD,[0,.92,.3]);
+  for(const sx of[-1,1]){Bx(.06,1.25,.08,od,[sx*1.31,1.62,1.38]);Bx(.06,1.25,.08,od,[sx*1.31,1.62,-.68]);Bx(.08,.06,2.1,met,[sx*1.33,2.3,.35])}
   Bx(2.3,.08,2.1,blk,[0,1.02,.35]);Bx(1.9,.45,.5,seatM,[0,1.25,-.85]);
   E(glass,[0,1.92,2.55],[1.12,1.0,1.25]);Bx(.1,1.0,.1,od,[0,2.05,3.2],[.5,0,0]);
   Bx(1.4,.62,2.4,od,[0,2.95,-.3]);for(const sx of[-1,1])seg([sx*.45,2.95,-1.4],[sx*.55,3.05,-2.0],.2,.16,odD);
@@ -7745,7 +7749,7 @@ const QST=(function(){
   // markings: a white tail number and a star on each side
   for(const sx of[-1,1]){Bx(.02,.32,1.1,wht,[sx*.36,2.35,-4.8]);const st=add(new T.CircleGeometry(.32,5),wht,g,[sx*1.39,1.95,-1.25],[0,sx*PI/2,0])}
   // lights: a searchlight under the nose, red and green running lights, a blinking red beacon on top
-  const nav=[];for(const[sx,c]of[[-1,0xff2020],[1,0x20ff40]]){const m=new T.Mesh(new T.SphereGeometry(.09,8,6),new T.MeshBasicMaterial({color:c}));m.position.set(sx*1.4,1.5,.9);g.add(m);nav.push(m)}
+  const nav=[];for(const[sx,c]of[[-1,0xff2020],[1,0x20ff40]]){const m=new T.Mesh(new T.SphereGeometry(.09,8,6),new T.MeshBasicMaterial({color:c}));m.position.set(sx*1.08,1.35,2.15);g.add(m);nav.push(m)}
   const beacon=new T.Mesh(new T.SphereGeometry(.12,8,6),new T.MeshBasicMaterial({color:0xff1a10}));beacon.position.set(0,3.32,-1.4);g.add(beacon);
   const lamp=new T.Mesh(new T.CylinderGeometry(.14,.18,.2,12),new T.MeshBasicMaterial({color:0xfff3d6}));lamp.position.set(0,.9,2.3);g.add(lamp);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false}});disc.castShadow=false;
@@ -7787,7 +7791,7 @@ const QST=(function(){
  function blocked(from,tg,objs){let n=0;HRC.camera=cam;for(const t of tg){const d=hV2.copy(from).sub(t),L=d.length();HRC.set(t,d.normalize());HRC.near=.8;HRC.far=Math.max(.9,L-.25);let hit=false;try{hit=HRC.intersectObjects(objs,true).some(h=>!h.object.isSprite&&h.object.visible&&!(h.object.material&&h.object.material.transparent))}catch(e){}if(hit)n++}return n}
  function camPick(cx,cz,cy,dist,h,pref,lot,tg){tg=tg||[new T.Vector3(cx,cy+1.5,cz)];const C=[];
   for(const dm of[1,.8,1.25,.65])for(const hh of[0,2,4.5,8])for(let i=0;i<24;i++){const a=pref+(i%2?1:-1)*Math.ceil(i/2)*.27,dd=dist*dm,x=cx+Math.sin(a)*dd,z=cz+Math.cos(a)*dd;
-   let sc=trees(x,z,4.5)*6+Math.ceil(i/2)*.25+Math.abs(dm-1)*1.6+hh*.45;if(lot&&!inPK(x,z,0))sc+=30;try{if(inLake(x,z,1))sc+=40}catch(e){}C.push({sc,p:new T.Vector3(x,Math.max(gy(x,z),cy)+h+hh,z)})}
+   let sc=trees(x,z,4.5)*6+trees(x,z,10)*(lot?2.5:.6)+Math.ceil(i/2)*.25+Math.abs(dm-1)*1.6+hh*.45;if(lot&&!inPK(x,z,-1.5))sc+=30;try{if(inLake(x,z,1))sc+=40}catch(e){}C.push({sc,p:new T.Vector3(x,Math.max(gy(x,z),cy)+h+hh,z)})}
   C.sort((a,b)=>a.sc-b.sc);const objs=losObjs();let best=C[0],bb=1e9;for(let k=0;k<Math.min(60,C.length);k++){const b=blocked(C[k].p,tg,objs);const v=b*100+C[k].sc;if(v<bb){bb=v;best=C[k]}if(b===0)break}
   return best.p}
  function monPos(){try{return MONS.pos()}catch(e){return null}}
@@ -7802,7 +7806,7 @@ const QST=(function(){
   HL.A={x:HL.LZ.x-Math.sin(HL.hy)*200,z:HL.LZ.z-Math.cos(HL.hy)*200};
   {const rx=Math.cos(HL.hy),rz=-Math.sin(HL.hy);let sp=null;for(const d of[10.5,9,12])for(const sd of[1,-1]){const x=HL.LZ.x+rx*d*sd,z=HL.LZ.z+rz*d*sd;if(!sp&&(!nearLot||inPK(x,z,-1))&&!inLake(x,z,1))sp={x,z}}if(!sp)sp={x:HL.LZ.x+rx*10.5,z:HL.LZ.z+rz*10.5};if(Math.hypot(pl.x-HL.LZ.x,pl.z-HL.LZ.z)<9.5||nearLot){pl.x=sp.x;pl.z=sp.z;pl.y=gy(pl.x,pl.z)}}
   HL.nearLot=nearLot;HL.camA=null;
-  HL.on=true;HL.ph='arrive';HL.t=0;HL.rs=1;HL.skip=false;HL.camB=HL.camL=null;HL.cy=gy(HL.LZ.x,HL.LZ.z);placeHeli(HL.A.x,HL.cy+55,HL.A.z,HL.hy);HL.spot.intensity=1.8;rotorSnd();
+  HL.on=true;HL.ph='arrive';HL.t=0;HL.rs=1;HL.skip=false;HL.camB=HL.camL=HL.camC=null;HL.bs='';HL.cy=gy(HL.LZ.x,HL.LZ.z);placeHeli(HL.A.x,HL.cy+55,HL.A.z,HL.hy);HL.spot.intensity=1.8;rotorSnd();
   document.body.classList.add('helcine');if(!HL.bars){const st=document.createElement('style');st.textContent='body.helcine>*:not(canvas):not(.hlbar):not(script):not(style){visibility:hidden!important}.hlbar{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:60;pointer-events:none}.hlbar i{position:absolute;right:22px;bottom:14px;font:500 12px system-ui;color:rgba(255,255,255,.55);letter-spacing:.06em;font-style:normal}';document.head.appendChild(st);
    HL.bars=[0,1].map(i=>{const d=document.createElement('div');d.className='hlbar';d.style[i?'bottom':'top']=0;if(i)d.innerHTML='<i>SPACE — skip</i>';document.body.appendChild(d);return d});
    const st2=document.createElement('style');st2.textContent='.hlcap{position:fixed;left:50%;bottom:calc(11vh + 18px);transform:translateX(-50%);max-width:min(760px,86vw);text-align:center;font:400 17px/1.45 var(--sans,system-ui);color:#eef1ea;text-shadow:0 1px 3px #000;z-index:62;transition:opacity .35s;opacity:0;pointer-events:none;height:auto;background:none}.hlcap b{display:block;font:600 10px var(--sans,system-ui);letter-spacing:.26em;color:#c9d4a0;margin-bottom:4px}.hlcap:not(.inCine){bottom:118px;font-size:14px;background:rgba(10,12,10,.55);padding:8px 16px;border-radius:6px}.hlcard{position:fixed;left:6vw;top:calc(11vh + 28px);bottom:auto;z-index:62;color:#eef1ea;pointer-events:none;opacity:0;height:auto;background:none;right:auto}.hlcard small{display:block;font:600 10px var(--sans,system-ui);letter-spacing:.3em;color:#c9d4a0;margin-bottom:6px}.hlcard b{display:block;font:600 26px var(--serif,Georgia);letter-spacing:.08em}.hlcard span{display:block;margin-top:6px;font:500 11px var(--sans,system-ui);letter-spacing:.22em;color:#aab3a3;text-transform:uppercase}.hlfade{position:fixed;inset:0;background:#000;z-index:61;height:auto;pointer-events:none}';document.head.appendChild(st2);
@@ -7821,15 +7825,28 @@ const QST=(function(){
   if(HL.ph==='arrive'){const TA=5.5,u=Math.min(1,t/TA),h=1-Math.pow(1-u,2.4);const x=HL.A.x+(HL.LZ.x-HL.A.x)*h,z=HL.A.z+(HL.LZ.z-HL.A.z)*h,alt=55*Math.pow(1-u,1.6);
     placeHeli(x,HL.cy+alt,z,HL.hy,(u<.6?.14:.14-(u-.6)*.55)*(u<.95?1:Math.max(0,(1-u)*20)));
     pl.vx=pl.vz=0;const B=new T.Vector3(pl.x,gy(pl.x,pl.z),pl.z);pl.y=B.y;const away=hQ.set(pl.x-HL.LZ.x,0,pl.z-HL.LZ.z).normalize();
-    if(!HL.camA){const V=(x,y,z)=>new T.Vector3(x,y,z),L=HL.LZ,A=HL.A;HL.camA=camPick(L.x,L.z,HL.cy,15,1.5,Math.atan2(pl.x-L.x,pl.z-L.z)+.35,HL.nearLot,[V(L.x,HL.cy+2,L.z),V(L.x+(A.x-L.x)*.25,HL.cy+18,L.z+(A.z-L.z)*.25),V(L.x+(A.x-L.x)*.5,HL.cy+30,L.z+(A.z-L.z)*.5),V(pl.x,pl.y+1.4,pl.z)])}camT.copy(HL.camA);{const L=hQ.set(HL.LZ.x,HL.cy+2.5,HL.LZ.z).lerp(P,.55);lookT.set(L.x,L.y,L.z)}wyaw=Math.atan2(-(P.x-pl.x),-(P.z-pl.z));
+    if(!HL.camA){const V=(x,y,z)=>new T.Vector3(x,y,z),L=HL.LZ,A=HL.A;HL.camA=camPick(L.x,L.z,HL.cy,12,2.2,HL.hy+.5,HL.nearLot,[V(L.x,HL.cy+2,L.z),V(L.x+(A.x-L.x)*.25,HL.cy+18,L.z+(A.z-L.z)*.25),V(L.x+(A.x-L.x)*.5,HL.cy+30,L.z+(A.z-L.z)*.5),V(pl.x,pl.y+1.4,pl.z)])}camT.copy(HL.camA);{const L=hQ.set(HL.LZ.x,HL.cy+2.5,HL.LZ.z).lerp(P,.3);lookT.set(L.x,L.y,L.z)}wyaw=Math.atan2(-(P.x-pl.x),-(P.z-pl.z));
     if(u>=1){HL.ph='board';HL.t=0;HL.door=seatWorld(DOOR,new T.Vector3());HL.door.y=gy(HL.door.x,HL.door.z);HL.p0={x:pl.x,z:pl.z};HL.camB=null}}
-  else if(HL.ph==='board'){const D=HL.door,dx=D.x-HL.p0.x,dz=D.z-HL.p0.z,L=Math.hypot(dx,dz),TR=Math.max(.6,L/6.5),u=Math.min(1,t/TR);
+  else if(HL.ph==='board'){const D=HL.door,dx=D.x-HL.p0.x,dz=D.z-HL.p0.z,L=Math.hypot(dx,dz),TR=Math.max(.8,L/5.4);
     if(!HL.camB){const mx=(HL.p0.x+D.x)/2,mz=(HL.p0.z+D.z)/2,V=(x,y,z)=>new T.Vector3(x,y,z);HL.camB=camPick(mx,mz,D.y,13,2.6,Math.atan2(-dz,dx),HL.nearLot,[V(HL.p0.x,D.y+1.2,HL.p0.z),V(D.x,D.y+1.2,D.z),V(HL.LZ.x,HL.cy+3,HL.LZ.z),V(HL.LZ.x,HL.cy+28,HL.LZ.z)])}
-    if(u<1){pl.x=HL.p0.x+dx*u;pl.z=HL.p0.z+dz*u;pl.y=gy(pl.x,pl.z);pl.vx=dx/TR;pl.vz=dz/TR;wyaw=Math.atan2(-dx,-dz)}
-    else{const k=Math.min(1,(t-TR)/.35);const s=seatWorld(PSEAT,hQ);pl.vx=pl.vz=0;pl.x=D.x+(s.x-D.x)*k;pl.z=D.z+(s.z-D.z)*k;pl.y=D.y+(s.y-D.y)*k+Math.sin(k*PI)*.4;wyaw=HL.hy-PI/2;if(k>=1){HL.ph='lift';HL.t=0}}
-    camT.copy(HL.camB);lookT.set(pl.x,pl.y+1.1,pl.z)}
+    // 1. run in, ducking under the rotor with a hand up against the downwash, slowing as you reach the door
+    const W2=(a)=>seatWorld(a,new T.Vector3()),IN=HL.hy+PI/2,OUT=HL.hy-PI/2;let look=null;
+    if(t<TR){const u=t/TR,e=u<.7?u/.7*.78:.78+(1-Math.pow(1-(u-.7)/.3,2))*.22,sp=u<.7?1.11:(1-(u-.7)/.3)*1.1+.15;HL.bs='run';HL.bk=u;
+      pl.x=HL.p0.x+dx*e;pl.z=HL.p0.z+dz*e;pl.y=gy(pl.x,pl.z);pl.vx=dx/TR*sp;pl.vz=dz/TR*sp;const fw=Math.atan2(-dx,-dz);let w=IN-fw;w=Math.atan2(Math.sin(w),Math.cos(w));wyaw=fw+w*Math.max(0,(u-.75)/.25)}
+    else{const t2=t-TR;pl.vx=pl.vz=0;const SK=[1.5,.2,-.25],FL=[.88,1.0,-.25],A=W2([3.0,0,-.25]),B2=W2(SK),C=W2(FL),Ss=W2(PSEAT);A.y=gy(A.x,A.z);
+      // 2. grab the door frame  3. step up onto the skid  4. pull yourself in onto the floor  5. turn round and sit in the doorway
+      if(t2<.3){HL.bs='grab';HL.bk=t2/.3;pl.x=A.x;pl.z=A.z;pl.y=A.y;wyaw=IN}
+      else if(t2<.8){const k=(t2-.3)/.5,e=k*k*(3-2*k);HL.bs='step';HL.bk=k;pl.x=A.x+(B2.x-A.x)*e;pl.z=A.z+(B2.z-A.z)*e;pl.y=A.y+(B2.y-A.y)*Math.min(1,k*1.6);wyaw=IN}
+      else if(t2<1.45){const k=(t2-.8)/.65,e=k*k*(3-2*k);HL.bs='climb';HL.bk=k;pl.x=B2.x+(C.x-B2.x)*e;pl.z=B2.z+(C.z-B2.z)*e;pl.y=B2.y+(C.y-B2.y)*Math.min(1,e*1.25);wyaw=IN}
+      else{const k=Math.min(1,(t2-1.45)/.75),e=k*k*(3-2*k);HL.bs='sit';HL.bk=k;pl.x=C.x+(Ss.x-C.x)*e;pl.z=C.z+(Ss.z-C.z)*e;pl.y=C.y;wyaw=IN-PI*e;if(k>=1){HL.ph='lift';HL.t=0;HL.bs='';const Sd=HL.sold[2];if(Sd)armsGun(Sd,false)}}
+      // the soldier in the doorway reaches out and helps pull you in
+      const Sd=HL.sold[2];if(Sd&&HL.bs!=='sit'){const r=HL.bs==='grab'?HL.bk:1;for(const Ar of Sd.arms)if(Ar.s<0){Ar.sh.rotation.x=-.75-.75*r;Ar.sh.rotation.z=-.65*r;Ar.el.rotation.x=-.25-.35*(HL.bs==='climb'?HL.bk:0)}}
+      // a closer camera on the doorway for the climb
+      if(!HL.camC){const V=(x,y,z)=>new T.Vector3(x,y,z),Rx=Math.cos(HL.hy),Rz=-Math.sin(HL.hy);HL.camC=camPick(A.x,A.z,A.y,6.2,.9,Math.atan2(Rx,Rz)-.75,HL.nearLot,[V(A.x,A.y+1.3,A.z),V(C.x,C.y+.9,C.z),V(B2.x,B2.y+1,B2.z)])}
+      look=new T.Vector3((A.x+C.x)/2,A.y+1.2,(A.z+C.z)/2)}
+    if(look){camT.copy(HL.camC);lookT.copy(look)}else{camT.copy(HL.camB);lookT.set(pl.x,pl.y+1.1,pl.z)}}
   else if(HL.ph==='lift'||HL.ph==='fly'){
-    if(HL.ph==='lift'){const u=Math.min(1,t/2),e=u*u;placeHeli(HL.LZ.x,HL.cy+28*e,HL.LZ.z,HL.hy,.05*e);if(u>=1){HL.ph='fly';HL.t=0;HL.LZ2=pickLZ2();const dx=HL.LZ2.x-HL.LZ.x,dz=HL.LZ2.z-HL.LZ.z;HL.dist=Math.hypot(dx,dz);HL.hy0=HL.hy;HL.hy1=Math.atan2(dx,dz);
+    if(HL.ph==='lift'){const u=Math.min(1,t/2.2),e=u*u;placeHeli(HL.LZ.x,HL.cy+28*e,HL.LZ.z,HL.hy,.08*e);if(u>=1){HL.ph='land';HL.t=0;HL.LZ2=pickLZ2();HL.cy2=gy(HL.LZ2.x,HL.LZ2.z);HL.yl=HL.cy2+30;{const m=monPos();if(m){const vx=m.x-HL.LZ2.x,vz=m.z-HL.LZ2.z,l=Math.hypot(vx,vz)||1;HL.hy=Math.atan2(-vz/l,vx/l)}}placeHeli(HL.LZ2.x,HL.yl,HL.LZ2.z,HL.hy);HL.camL=null}if(false){const dx=HL.LZ2.x-HL.LZ.x,dz=HL.LZ2.z-HL.LZ.z;HL.dist=Math.hypot(dx,dz);HL.hy0=HL.hy;HL.hy1=Math.atan2(dx,dz);
       let mx=-1e9;for(let i=0;i<=16;i++){const q=i/16;mx=Math.max(mx,gy(HL.LZ.x+dx*q,HL.LZ.z+dz*q))}HL.crY=mx+38;HL.TF=Math.max(3.5,Math.min(6,HL.dist/80));HL.cy2=gy(HL.LZ2.x,HL.LZ2.z)}}
     else{const TF=HL.TF,u=Math.min(1,t/TF),h=easeIO(u),turn=Math.min(1,t/1.6);let dy=HL.hy1-HL.hy0;dy=Math.atan2(Math.sin(dy),Math.cos(dy));HL.hy=HL.hy0+dy*(turn*turn*(3-2*turn));
       const x=HL.LZ.x+(HL.LZ2.x-HL.LZ.x)*h,z=HL.LZ.z+(HL.LZ2.z-HL.LZ.z)*h,y0=HL.cy+28,yc=Math.max(HL.crY,y0),y=u<.25?y0+(yc-y0)*easeIO(u/.25):u<.7?yc:yc+(HL.cy2+22-yc)*easeIO((u-.7)/.3);
@@ -7837,10 +7854,10 @@ const QST=(function(){
     const s=seatWorld(PSEAT,hQ);pl.x=s.x;pl.y=s.y;pl.z=s.z;pl.vx=pl.vz=0;wyaw=HL.hy-PI/2;
     const want=hV2.copy(P).addScaledVector(F,-17).add(new T.Vector3(F.z,0,-F.x).multiplyScalar(-9));want.y=P.y+4;if(!HL.cc)HL.cc=want.clone();{const lock=HL.ph==='fly'?Math.min(1,HL.t/1.4):0;HL.cc.lerp(want,Math.min(1,dt*2.5+lock*lock))}
     const gyc=gy(HL.cc.x,HL.cc.z)+2;if(HL.cc.y<gyc)HL.cc.y=gyc;if(HL.ph==='lift'&&HL.camB){camT.copy(HL.camB);lookT.set(P.x,P.y+1.6,P.z);HL.cc.copy(HL.camB)}else{camT.copy(HL.cc);lookT.set(P.x,P.y+1.8,P.z)}}
-  else if(HL.ph==='land'){const u=Math.min(1,t/2.6),e=1-Math.pow(1-u,2.2);placeHeli(HL.LZ2.x,HL.yl+(HL.cy2-HL.yl)*e,HL.LZ2.z,HL.hy,-.12*Math.sin(u*PI));
+  else if(HL.ph==='land'){const u=Math.min(1,t/3.8),e=1-Math.pow(1-u,2.2);placeHeli(HL.LZ2.x,HL.yl+(HL.cy2-HL.yl)*e,HL.LZ2.z,HL.hy,-.1*Math.sin(u*PI));if(t<.8){HL.fade=1;HL.camL=null}
     const s=seatWorld(PSEAT,hQ);pl.x=s.x;pl.y=s.y;pl.z=s.z;wyaw=HL.hy-PI/2;
-    if(!HL.camL){const V=(x,y,z)=>new T.Vector3(x,y,z),L=HL.LZ2,F2=hQ.set(Math.sin(HL.hy),0,Math.cos(HL.hy));HL.camL=camPick(L.x,L.z,HL.cy2,22,2.2,HL.hy+PI*.72,false,[V(L.x,HL.cy2+2,L.z),V(L.x,HL.cy2+14,L.z),V(L.x+F2.x*8,HL.cy2+12,L.z+F2.z*8),V(L.x+F2.x*20,HL.cy2+25,L.z+F2.z*20)])}
-    camT.copy(HL.camL);lookT.set(P.x,P.y+2.2,P.z);if(u>=1){HL.ph='unload';HL.t=0;unloadSetup()}}
+    if(t<.8){camT.set(HL.LZ2.x,HL.cy2+12,HL.LZ2.z+.1);lookT.set(HL.LZ2.x,HL.cy2,HL.LZ2.z);HL.snap=true}else if(!HL.camL){HL.snap=true;const V=(x,y,z)=>new T.Vector3(x,y,z),L=HL.LZ2,F2=hQ.set(Math.sin(HL.hy),0,Math.cos(HL.hy));HL.camL=camPick(L.x,L.z,HL.cy2,22,2.2,HL.hy+PI*.72,false,[V(L.x,HL.cy2+2,L.z),V(L.x,HL.cy2+14,L.z),V(L.x+F2.x*8,HL.cy2+12,L.z+F2.z*8),V(L.x+F2.x*20,HL.cy2+25,L.z+F2.z*20)])}
+    if(HL.camL){camT.copy(HL.camL);lookT.set(P.x,P.y+2.2,P.z)}if(u>=1){HL.ph='unload';HL.t=0;unloadSetup()}}
   else if(HL.ph==='unload'){const u=Math.min(1,t/1.8);for(const Sd of HL.sold)hopOut(Sd,u,dt);
     const k=Math.min(1,u*1.25),q=HL.pOut,s=seatWorld(PSEAT,hQ);if(k<.3){const a=k/.3;pl.x=s.x+(q.d.x-s.x)*a;pl.z=s.z+(q.d.z-s.z)*a;pl.y=s.y+(q.d.y-s.y)*a+Math.sin(a*PI)*.35;pl.vx=pl.vz=0}
     else{const a=(k-.3)/.7;pl.x=q.d.x+(q.e.x-q.d.x)*a;pl.z=q.d.z+(q.e.z-q.d.z)*a;pl.y=gy(pl.x,pl.z);pl.vx=(q.e.x-q.d.x)/2;pl.vz=(q.e.z-q.d.z)/2;if(a>=1)pl.vx=pl.vz=0}
@@ -7862,8 +7879,8 @@ const QST=(function(){
  function lines(){QUE.length=0;const ph=HL.ph;
   if(ph==='arrive'){say(.5,'RAVEN 2-1','Night Watch, Raven Two-One — setting down in the lot.');say(3.4,'RAVEN 2-1','Right-side door. Move!')}
   if(ph==='board')say(.3,'SGT. REYES','Up and in! Grab a hold — we’re moving.');
-  if(ph==='fly'){const m=monPos();say(.6,'RAVEN 2-1',m?'Thermal has a large heat signature '+compass(m.x-HL.g.position.x,m.z-HL.g.position.z)+' of us. Big. Not a bear.':'Sweeping the ridge for your contact.');say(Math.max(2.2,HL.TF*.55),'SGT. REYES','Weapons free on the ground. Stay together.')}
-  if(ph==='land')say(.2,'RAVEN 2-1','This is as close as I get you.');
+  if(ph==='lift'){const m=monPos();say(.2,'RAVEN 2-1',m?'Big heat signature on thermal, '+compass(m.x-HL.g.position.x,m.z-HL.g.position.z)+'. Taking you in.':'Taking you in.')}
+  if(ph==='land'){say(1.0,'SGT. REYES','Weapons free on the ground. Stay together.');say(2.9,'RAVEN 2-1','This is as close as I get you.')}
   if(ph==='unload')say(.1,'SGT. REYES','Go, go! Spread out!');
   if(ph==='depart')say(.3,'RAVEN 2-1','Raven Two-One clear. Good hunting.')}
  function sub(rd){for(let i=QUE.length-1;i>=0;i--)if(HL.t>=QUE[i].at){const q=QUE.splice(i,1)[0];radio(q.who,q.line)}if(HL.capT>0){HL.capT-=rd;if(HL.capT<=0&&HL.cap)HL.cap.style.opacity=0}
@@ -7911,7 +7928,14 @@ const QST=(function(){
   if(!HL.on){for(const Sd of HL.sold)if(Sd.st==='fight'||Sd.st==='dead')soldierAI(Sd,dt,false);try{if(!HL.killed&&HL.sold.some(Sd=>Sd.st==='fight')&&HUNT.dead()){HL.killed=true;radio('SGT. REYES','Target down. Hell of a job — let’s get it bagged.',4.5)}}catch(e){}
    if(HL.ph==='leave'){HL.t+=dt;departMove(2.4+HL.t);HL.rot.rotation.y+=dt*30;HL.trot.rotation.x+=dt*55;HL.beacon.visible=(performance.now()%1000)<120;rotorVol();if(HL.g.position.distanceTo(cam.position)>700){HL.g.visible=false;HL.gone=true;rotorStop();HL.spot.intensity=0;HL.ph=''}}}}
  // the player's pose while sitting in the door (and nothing else changes it)
- function heliPose(arms,legs,root){if(!HL.on)return;const sitting=HL.ph==='lift'||HL.ph==='fly'||HL.ph==='land'||(HL.ph==='board'&&HL.t>0&&pl.vx===0&&pl.vz===0&&HL.door&&Math.hypot(pl.x-HL.door.x,pl.z-HL.door.z)>.5);
+ function heliPose(arms,legs,root){if(!HL.on)return;const B=HL.ph==='board'?HL.bs:'',k=HL.bk||0,sm=x=>x*x*(3-2*x),L2=(a,b,t)=>a+(b-a)*t;
+  const arm=(s,sh,z,el)=>{for(const A of arms)if(A.s*s>0){A.sh.visible=true;A.sh.rotation.x=sh;A.sh.rotation.z=z*A.s;A.el.rotation.x=el}},leg=(s,h,kn,an)=>{for(const Lg of legs)if(Lg.s*s>0){Lg.hip.rotation.x=h;Lg.knee.rotation.x=kn;Lg.ank.rotation.x=an||0}};
+  if(B==='run'){root.rotation.x+=.32*Math.min(1,k*3);if(k>.15)arm(-1,-2.75,.35,-1.85);return}
+  if(B==='grab'){const e=sm(k);root.rotation.x=.12*e;arm(1,L2(-.3,-2.35,e),.15,L2(-.2,-.55,e));arm(-1,L2(-.6,-2.05,e),.2,L2(-.3,-.7,e));leg(1,0,.05);leg(-1,0,.05);return}
+  if(B==='step'){const e=sm(k),lift=Math.sin(Math.min(1,k*1.4)*PI);root.rotation.x=.12+.18*e;arm(1,-2.35+.35*e,.15,-.55-.5*e);arm(-1,-2.05+.25*e,.2,-.7-.5*e);leg(1,-1.15*lift,1.45*lift,.25*lift);leg(-1,-.15*e,.25*e+.2*lift,0);return}
+  if(B==='climb'){const e=sm(k),up=Math.sin(k*PI);root.rotation.x=.3+.4*up;root.position.y=-.32*up;arm(1,L2(-2.0,-1.15,e),.12,L2(-1.05,-.2,e));arm(-1,L2(-1.8,-1.05,e),.15,L2(-1.2,-.25,e));leg(1,L2(-1.15,-1.4,up),L2(1.45,1.9,up),.3);leg(-1,L2(-.15,-.9,e),L2(.45,1.7,up),.2);return}
+  if(B==='sit'){const e=sm(k);root.rotation.x=.3*(1-e);root.position.y=L2(-.3,-.8,e);arm(1,L2(-1,-.35,e),.2,-.5);arm(-1,L2(-1,-.35,e),.2,-.5);leg(1,L2(-1.2,-1.45,e),L2(1.6,1.25,e),0);leg(-1,L2(-1.0,-1.45,e),L2(1.5,1.25,e),0);return}
+  const sitting=HL.ph==='lift'||HL.ph==='fly'||HL.ph==='land';
   if(!sitting)return;root.position.y=-.8;root.rotation.x=0;for(const L of legs){L.hip.rotation.x=-1.45;L.knee.rotation.x=1.25+.05*Math.sin(performance.now()*.004+L.s);L.ank.rotation.x=0}for(const A of arms){A.sh.visible=true;A.sh.rotation.x=-.35;A.sh.rotation.z=A.s*.2;A.el.rotation.x=-.5}}
 
   return{stage:()=>SK(),talked:()=>!!Q.tk,marsh:()=>res?{x:res.cl.position.x,z:res.cl.position.z}:{x:PK[0],z:PK[1]},goal,tick,hud,draw,reset,done:()=>Q.step>=4,hint:()=>({photo:'you still need a photograph of the creature.',report:'Dr. Marsh is waiting for your report.',find:'the missing hikers are still out there.',escort:'the hikers need to get back to Dr. Marsh.',cams:'the trail cameras still need mounting.',camsback:'Dr. Marsh is waiting for you.',holt:'Dr. Holt’s camera is still out there.',holtback:'Dr. Marsh is waiting for the camera.',tower:'the radio tower is still dead.',towerback:'Dr. Marsh is waiting.',record:'the recording isn’t done.',recordback:'Dr. Marsh is waiting for the tape.'})[SK()]||'',
