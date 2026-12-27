@@ -1299,7 +1299,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
  // thin the end of a tube so a tendril comes to a point
  function taper(geo,r){const P=geo.attributes.position,n=geo.parameters.tubularSegments,rs=geo.parameters.radialSegments,path=geo.parameters.path,v=new T.Vector3();for(let i=0;i<=n;i++){const u=i/n,c=path.getPointAt(u),k=r*(1-u*.88);for(let j=0;j<=rs;j++){const q=i*(rs+1)+j;v.fromBufferAttribute(P,q).sub(c).multiplyScalar(k).add(c);P.setXYZ(q,v.x,v.y,v.z)}}P.needsUpdate=true;geo.computeVertexNormals()}
  // the tendril from your hand to it, rebuilt as it writhes
- function handTendril(g,t){const c=cpos();if(!c)return;const fx=-Math.sin(wyaw),fz=-Math.cos(wyaw),rx=Math.cos(wyaw),rz=-Math.sin(wyaw),A=PCH.isShadow()?new T.Vector3(pl.x+fx*.9,pl.y+2.5,pl.z+fz*.9):new T.Vector3(pl.x+fx*.95+rx*.32,pl.y+1.3,pl.z+fz*.95+rz*.32),B=new T.Vector3(c.x,c.y+.2,c.z),D=B.clone().sub(A),L=D.length(),N=new T.Vector3(-D.z,0,D.x).normalize(),pts=[];
+ function handTendril(g,t){const c=cpos();if(!c)return;const fx=-Math.sin(wyaw),fz=-Math.cos(wyaw),rx=Math.cos(wyaw),rz=-Math.sin(wyaw),A=PCH.isShadow()?new T.Vector3(pl.x+fx*2.4,pl.y+12.6,pl.z+fz*2.4):new T.Vector3(pl.x+fx*.95+rx*.32,pl.y+1.3,pl.z+fz*.95+rz*.32),B=new T.Vector3(c.x,c.y+.2,c.z),D=B.clone().sub(A),L=D.length(),N=new T.Vector3(-D.z,0,D.x).normalize(),pts=[];
   const grow=Math.min(1,t/.25);for(let i=0;i<=12;i++){const u=i/12*grow,w=Math.sin(u*PI)*Math.min(2.2,L*.08);pts.push(A.clone().addScaledVector(D,u).addScaledVector(N,Math.sin(u*9+t*7)*w*.35).add(new T.Vector3(0,Math.sin(u*7-t*5)*w*.3+Math.sin(u*PI)*L*.05,0)))}
   const geo=new T.TubeGeometry(new T.CatmullRomCurve3(pts),48,1,6);taper(geo,.075);if(g.hand){g.hand.geometry.dispose();g.hand.geometry=geo}else{g.hM=g.hM||new T.MeshStandardMaterial({color:0x030205,roughness:.35,metalness:.2,emissive:0x1c0840,emissiveIntensity:.45});g.hand=new T.Mesh(geo,g.hM);g.hand.userData.flatKeep=1;S.add(g.hand)}}
  function disperse(){if(!on()||cd.disp>0)return;cd.disp=hyper()?4:CD.disp;dispT=.55;const fx=-Math.sin(wyaw),fz=-Math.cos(wyaw);
@@ -1341,7 +1341,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
  let tpK=0,tpLT=0;const tpP=new T.Vector3(),tpQ=new T.Quaternion(),fpQ=new T.Quaternion(),fpP=new T.Vector3(),tpF=new T.Vector3(),tpL=new T.Vector3();
  function camPost(dt){const n=performance.now();if(dt==null){dt=Math.min(.05,(n-(tpLT||n))/1000)}tpLT=n;const want=(flyOn||(glideDown&&pl.y-gy(pl.x,pl.z)>.5))&&on()&&!cs&&!pl.dead?1:0;tpK+=(want-tpK)*Math.min(1,dt*(want?2.6:3.2));if(want===0&&tpK<.003){tpK=0;return}
   const e=tpK*tpK*(3-2*tpK),cw=Math.cos(wp);tpF.set(-Math.sin(wyaw)*cw,Math.sin(wp),-Math.cos(wyaw)*cw);const rx=Math.cos(wyaw),rz=-Math.sin(wyaw),sp=flyV.length(),dist=4.8+Math.min(2.6,sp*.06);
-  const big=(()=>{try{return PCH.isShadow()}catch(e){return false}})(),T0=tpL.set(pl.x,pl.y+(big?2.5:1.25),pl.z),P=new T.Vector3().copy(T0).addScaledVector(tpF,-(dist+(big?3.6:0)));P.x+=rx*.55;P.z+=rz*.55;P.y+=.75;
+  const big=(()=>{try{return PCH.isShadow()}catch(e){return false}})(),T0=tpL.set(pl.x,pl.y+(big?12.7:1.25),pl.z),P=new T.Vector3().copy(T0).addScaledVector(tpF,-(dist+(big?24:0)));P.x+=rx*.55;P.z+=rz*.55;P.y+=.75;
   const g=gy(P.x,P.z)+.6;if(P.y<g)P.y=g;if(tpP.lengthSq()===0||e<.05)tpP.copy(P);else tpP.lerp(P,1-Math.exp(-dt*12));
   fpP.copy(cam.position);fpQ.copy(cam.quaternion);cam.position.copy(tpP);cam.lookAt(T0.x+tpF.x*14,T0.y+tpF.y*14+.4,T0.z+tpF.z*14);tpQ.copy(cam.quaternion);
   cam.position.lerpVectors(fpP,tpP,e);cam.quaternion.copy(fpQ).slerp(tpQ,e);if(flyRoll)cam.rotateZ(flyRoll*e*.6)}
@@ -1358,7 +1358,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
  // the cutscene: he rises 12 m, his hand reaches out toward you, then the camera cuts behind him as the darkness spreads over everything
  function cineStep(){const c=cs;if(!c)return;const t=c.t,F=new T.Vector3(-Math.sin(c.yaw),0,-Math.cos(c.yaw)),Rt=new T.Vector3(-F.z,0,F.x),up=Math.min(1,t/1.7),e=1-Math.pow(1-up,3);
   pl.x=c.x0;pl.z=c.z0;pl.y=c.y0+12*e+(t>1.7?Math.sin((t-1.7)*2.2)*.07:0);pl.vx=pl.vz=pl.vy=0;wyaw=c.yaw;wp=0;
-  const Z=1.9,B=new T.Vector3(pl.x,pl.y+2.5,pl.z);
+  const Z=5.5,B=new T.Vector3(pl.x,pl.y+12.7,pl.z);
   if(t<2.8){cam.position.copy(B).addScaledVector(F,(3.1+(1-e)*1.6)*Z).addScaledVector(Rt,.35*Z);cam.position.y=B.y-.55*Z+.25*e;cam.lookAt(B.x,B.y+.1,B.z)}
   else{if(!c.cut){c.cut=true;boom(1.3,3.5);try{TREM=Math.max(TREM,1)}catch(e){}}const u=Math.min(1,(t-2.8)/3);cam.position.copy(B).addScaledVector(F,-(2.4+1.6*u)*Z).addScaledVector(Rt,.6*Z);cam.position.y=B.y+(.75+.9*u)*Z;
    const L=B.clone().addScaledVector(F,45);L.y=B.y-7;cam.lookAt(L)}
@@ -6043,7 +6043,7 @@ function update(){
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
  try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
-  SFT.value=performance.now()*.001;applyForm();{const k=AGEK(BODY.a),f=1;holder.scale.set(BODY.w*k.h*k.w*f,BODY.h*k.h*f,BODY.w*k.h*k.w*f)}if(SHD&&FORMP)FORMP.tick(SFT.value,Math.min(.05,(performance.now()-(update.fl||performance.now()))/1000),wp,Math.hypot(pl.vx||0,pl.vz||0)),update.fl=performance.now();if(SHD&&FORMP){const near=Math.hypot(cam.position.x-holder.position.x,cam.position.z-holder.position.z)<2.2&&cam.position.y-holder.position.y<5;if(near)FORMP.show(false)}try{QST.heliPose(arms,legs,root)}catch(e){}
+  SFT.value=performance.now()*.001;applyForm();{const k=AGEK(BODY.a),f=1;holder.scale.set(BODY.w*k.h*k.w*f,BODY.h*k.h*f,BODY.w*k.h*k.w*f)}if(SHD&&FORMP)FORMP.tick(SFT.value,Math.min(.05,(performance.now()-(update.fl||performance.now()))/1000),wp,Math.hypot(pl.vx||0,pl.vz||0)),update.fl=performance.now();if(SHD&&FORMP){const near=Math.hypot(cam.position.x-holder.position.x,cam.position.z-holder.position.z)<2.2&&cam.position.y-holder.position.y<5;FORMP.show(!near)}try{QST.heliPose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
@@ -6061,14 +6061,14 @@ const SFT={value:0};
 const NZ='float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 // the void flesh: black, edges eaten by moving noise so it seems to smoke, a sick violet sheen along the silhouette that crawls;
 // with bend on, the mesh writhes (tentacles): each vertex sways by how far along the tentacle it is
-function voidMat(bend){const key=bend?'b':'s';voidMat.c=voidMat.c||{};if(voidMat.c[key])return voidMat.c[key];const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:1});
+function voidMat(bend,big){const key=(bend?'b':'s')+(big?'B':''),Q=big?'*.2':'';voidMat.c=voidMat.c||{};if(voidMat.c[key])return voidMat.c[key];const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:1});
  m.onBeforeCompile=sh=>{sh.uniforms.uT=SFT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying float vS;uniform float uT;'+NZ+(bend?'attribute vec2 tent;':''))
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvS=0.;{vec3 wp0=(modelMatrix*vec4(transformed,1.)).xyz;transformed+=objectNormal*(n3(wp0*5.+vec3(0.,-uT*.9,uT*.3))-.45)*.045;}\n'+(bend?'{float s=clamp(transformed.y/tent.x,0.,1.),sd=tent.y,amp=s*s*tent.x*.42;vS=s;transformed.x+=sin(uT*1.4+sd*6.3+s*4.2)*amp+sin(uT*3.1+sd*2.+s*9.)*amp*.18;transformed.z+=cos(uT*1.1+sd*4.1+s*3.6)*amp*.9;transformed.y-=amp*.25*(1.+sin(uT*.9+sd));}':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvS=0.;{vec3 wp0=(modelMatrix*vec4(transformed,1.)).xyz;transformed+=objectNormal*(n3(wp0'+Q+'*5.+vec3(0.,-uT*.9,uT*.3))-.45)*.045;}\n'+(bend?'{float s=clamp(transformed.y/tent.x,0.,1.),sd=tent.y,amp=s*s*tent.x*.42;vS=s;transformed.x+=sin(uT*1.4+sd*6.3+s*4.2)*amp+sin(uT*3.1+sd*2.+s*9.)*amp*.18;transformed.z+=cos(uT*1.1+sd*4.1+s*3.6)*amp*.9;transformed.y-=amp*.25*(1.+sin(uT*.9+sd));}':''))
    .replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying float vS;uniform float uT;'+NZ)
-   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 nV0=normalize(vViewPosition);float fr0=1.-clamp(abs(dot(normalize(vNormal),nV0)),0.,1.);float nz=n3(vWP*9.+vec3(0.,-uT*1.8,uT*.4))*.65+n3(vWP*22.-vec3(0.,uT*3.,0.))*.35;if(fr0>.28+.55*nz)discard;if(n3(vWP*4.5+vec3(uT*.2,-uT*.7,0.))>.74)discard;if(vS>.35+.55*n3(vWP*7.+vec3(0.,-uT*2.,0.)))discard;}')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),4.);float vein=pow(n3(vWP*14.+vec3(uT*.3,-uT*.6,0.)),8.)*2.;float fl=.65+.35*sin(uT*2.3+vWP.y*6.);totalEmissiveRadiance+=fr*vec3(.26,.08,.5)*.42*fl+vec3(.22,.04,.38)*vein*.14;}')};
- m.customProgramCacheKey=()=>'voidform'+key;return voidMat.c[key]=m}
+   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 nV0=normalize(vViewPosition);float fr0=1.-clamp(abs(dot(normalize(vNormal),nV0)),0.,1.);vec3 wq=vWP'+Q+';float nz=n3(wq*9.+vec3(0.,-uT*1.8,uT*.4))*.65+n3(wq*22.-vec3(0.,uT*3.,0.))*.35;if(fr0>.28+.55*nz)discard;if(n3(wq*4.5+vec3(uT*.2,-uT*.7,0.))>.74)discard;if(vS>.35+.55*n3(wq*7.+vec3(0.,-uT*2.,0.)))discard;}')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),4.);float vein=pow(n3(vWP'+Q+'*14.+vec3(uT*.3,-uT*.6,0.)),8.)*2.;float fl=.65+.35*sin(uT*2.3+vWP.y*6.);totalEmissiveRadiance+=fr*vec3(.26,.08,.5)*.42*fl+vec3(.22,.04,.38)*vein*.14;}')};
+ if(big)m.fog=false;m.customProgramCacheKey=()=>'voidform'+key;return voidMat.c[key]=m}
 // a tapering tube along +y (0..L), radius r0 at the root to r1 at the tip, tagged for the writhing shader
 function tentGeo(L,r0,r1,seed){const g=new THREE.CylinderGeometry(r1,r0,L,10,18,false);g.translate(0,L/2,0);const n=g.attributes.position.count,t=new Float32Array(n*2);for(let i=0;i<n;i++){t[i*2]=L;t[i*2+1]=seed}g.setAttribute('tent',new THREE.BufferAttribute(t,2));return g}
 // an eye: a pale burning ball with a thin black slit and a glow; it blinks on its own
@@ -6117,41 +6117,48 @@ function buildForm(rg){const M=voidMat(false),MT=voidMat(true),parts=[],V3=(x,y,
    for(const X of XA){X.g.rotation.x=-.4+Math.sin(t*1.3+X.s)*.35;X.g.rotation.z=X.s*(.25+Math.sin(t*.9)*.15);X.e.rotation.x=-.8+Math.sin(t*1.9+X.s*2)*.5}}};
  F.aura=AU;return F}
  function auraT(){if(auraT.t)return auraT.t;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<26;i++){const x=40+Math.random()*48,y=40+Math.random()*48,r=18+Math.random()*30,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(255,255,255,.22)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}return auraT.t=new THREE.CanvasTexture(c)}
-// ---- the storm: with the Shadow on you are no longer a body at all, but a floating storm of darkness — a slow black funnel of
-// smoke turning around a single great pale eye (the eye of the storm), streams of shadow whipping around it, faint violet lightning
-// crawling through it, leaves and stones caught in its pull, and a thin tail of smoke reaching down to the ground beneath it.
-function buildStorm(par){const G=new THREE.Group();G.userData.shForm=1;par.add(G);const parts=[G],M=voidMat(false),MT=voidMat(true),tg=o=>{o.userData.shForm=1;parts.push(o);return o};
- const core=new THREE.Group();core.position.y=2.55;G.add(tg(core));
- // the dark heart around the eye: a boiling mass
- const heart=new THREE.Mesh(new THREE.SphereGeometry(.72,26,18),M);heart.scale.set(1,.92,.85);core.add(tg(heart));
- // the eye: a pale ball, a cold glowing ring of iris, a black pupil, a soft glow; it looks where you look
- const eye=new THREE.Group();eye.position.z=.42;core.add(tg(eye));
- const ball=new THREE.Mesh(new THREE.SphereGeometry(.38,28,20),new THREE.MeshBasicMaterial({color:0xd0ccc2}));ball.scale.z=.55;eye.add(tg(ball));
- const iris=new THREE.Mesh(new THREE.RingGeometry(.09,.2,40),new THREE.MeshBasicMaterial({color:0x9fd8ff,side:THREE.DoubleSide}));iris.position.z=.215;eye.add(tg(iris));
- const iris2=new THREE.Mesh(new THREE.RingGeometry(.17,.205,40),new THREE.MeshBasicMaterial({color:0x2a4a66,side:THREE.DoubleSide}));iris2.position.z=.216;eye.add(tg(iris2));
- const pupil=new THREE.Mesh(new THREE.CircleGeometry(.09,32),new THREE.MeshBasicMaterial({color:0x020204}));pupil.position.z=.218;eye.add(tg(pupil));
- const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:eyeGlowT(),color:0xbfe4ff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(1.9);glow.position.z=.25;eye.add(tg(glow));
- // two black lids that close over it now and then
- const lidG=new THREE.SphereGeometry(.4,24,12,0,Math.PI*2,0,Math.PI/2),lidT=new THREE.Mesh(lidG,M),lidB=new THREE.Mesh(lidG,M);lidT.scale.z=.62;lidB.scale.z=.62;lidB.rotation.x=Math.PI;eye.add(tg(lidT));eye.add(tg(lidB));
- // the funnel: rings of black smoke turning around the eye, wide above, narrowing below to a tail that touches the ground
- const SM=[];for(let i=0;i<110;i++){const u=i/110,y=2.55+1.5-u*3.9,r=.25+Math.max(0,(y-.4))*.42+Math.random()*.3;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:stormT(),color:0x000000,transparent:true,opacity:.8,depthWrite:false}));const k=(.8+Math.random()*.9)*(.6+Math.max(0,y-.4)*.24);sp.scale.set(k,k*.8,k);
-  sp.userData={a:Math.random()*Math.PI*2,y,r,sp:.55+(1-u)*.6+Math.random()*.3,k,ph:Math.random()*9};G.add(tg(sp));SM.push(sp)}
- // streams of shadow whipping around it
- const ST=[];for(let i=0;i<6;i++){const g=new THREE.Group();g.position.y=2.55;G.add(tg(g));const t=new THREE.Mesh(tentGeo(1.9+Math.random()*1.1,.05,.004,i*2.7+.5),MT);t.rotation.set(Math.PI/2+.5+Math.random()*.5,0,0);t.position.set(0,(Math.random()-.5)*1.2,.95+Math.random()*.4);g.add(tg(t));g.rotation.y=i/6*Math.PI*2;ST.push({g,s:.7+Math.random()*.6})}
- // lightning: thin violet arcs that flicker inside the funnel
- const LM=new THREE.LineBasicMaterial({color:0xb48cff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),LZ=[];for(let i=0;i<3;i++){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(10*3),3));const l=new THREE.Line(geo,LM.clone());l.frustumCulled=false;G.add(tg(l));LZ.push({l,t:0,next:Math.random()*2})}
- // debris caught in it
- const DB=[],dm=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:1}),lm=new THREE.MeshStandardMaterial({color:0x5a4020,roughness:1,side:THREE.DoubleSide});for(let i=0;i<14;i++){const leaf=i%2===0,o=new THREE.Mesh(leaf?new THREE.PlaneGeometry(.12,.07):new THREE.DodecahedronGeometry(.05+Math.random()*.06),leaf?lm:dm);o.userData={a:Math.random()*Math.PI*2,y:.6+Math.random()*3.4,r:.9+Math.random()*1.3,sp:.9+Math.random()*.8};G.add(tg(o));DB.push(o)}
- let blink=0,nextB=2+Math.random()*4;
+// ---- the storm: with the Shadow on you are no longer a body at all, but a towering storm of tentacles — dozens of black
+// tentacles, some as long as trees are tall, boiling out in every direction from a dark heart high in the air, writhing and
+// coiling, the longest ones reaching down to drag along the ground, and in the heart a single great pale eye that looks
+// where you look. Violet lightning crawls along it; leaves and stones are caught in it. SS is how many times bigger than a person it is.
+const SS=5;
+function buildStorm(par){const G=new THREE.Group();G.userData.shForm=1;par.add(G);const parts=[G],M=voidMat(false,1),MT=voidMat(true,1),tg=o=>{o.userData.shForm=1;parts.push(o);return o};
+ const W=new THREE.Group();W.scale.setScalar(SS);G.add(tg(W));
+ const core=new THREE.Group();core.position.y=2.55;W.add(tg(core));
+ const heart=new THREE.Mesh(new THREE.SphereGeometry(.62,26,18),M);heart.scale.set(1,.92,.85);core.add(tg(heart));
+ const eye=new THREE.Group();eye.position.z=.36;core.add(tg(eye));
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(.34,28,20),new THREE.MeshBasicMaterial({color:0xd0ccc2}));ball.scale.z=.55;eye.add(tg(ball));
+ const iris=new THREE.Mesh(new THREE.RingGeometry(.08,.18,40),new THREE.MeshBasicMaterial({color:0x9fd8ff,side:THREE.DoubleSide}));iris.position.z=.19;eye.add(tg(iris));
+ const iris2=new THREE.Mesh(new THREE.RingGeometry(.155,.185,40),new THREE.MeshBasicMaterial({color:0x2a4a66,side:THREE.DoubleSide}));iris2.position.z=.191;eye.add(tg(iris2));
+ const pupil=new THREE.Mesh(new THREE.CircleGeometry(.08,32),new THREE.MeshBasicMaterial({color:0x020204}));pupil.position.z=.193;eye.add(tg(pupil));
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:eyeGlowT(),color:0xbfe4ff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(1.6);glow.position.z=.22;eye.add(tg(glow));
+ const lidG=new THREE.SphereGeometry(.36,24,12,0,Math.PI*2,0,Math.PI/2),lidT=new THREE.Mesh(lidG,M),lidB=new THREE.Mesh(lidG,M);lidT.scale.z=.62;lidB.scale.z=.62;lidB.rotation.x=Math.PI;eye.add(tg(lidT));eye.add(tg(lidB));
+ // the tentacles: a mass of them around the heart, short and thick close in, long and thin reaching out; the eye's side is kept clear
+ const TN=[],up=new THREE.Vector3(0,1,0),gold=Math.PI*(3-Math.sqrt(5));
+ for(let i=0;i<46;i++){const yy=1-(i+.5)/46*2,rr=Math.sqrt(1-yy*yy),th=i*gold;let d=new THREE.Vector3(Math.cos(th)*rr,yy,Math.sin(th)*rr);
+  if(d.z>.72&&Math.abs(d.y)<.6)d.z=.2,d.normalize();
+  const down=d.y<-.35,L=down?2.4+Math.random()*1.1:(i%3===0?2.6+Math.random()*1.4:1.1+Math.random()*1.3),r0=down?.13:.08+Math.random()*.06;
+  const pv=new THREE.Group();pv.quaternion.setFromUnitVectors(up,d);pv.position.copy(d).multiplyScalar(.38);core.add(tg(pv));
+  const t=new THREE.Mesh(tentGeo(L,r0,.006,i*1.37+.3),MT);pv.add(tg(t));TN.push({pv,q:pv.quaternion.clone(),ph:Math.random()*9,sp:.4+Math.random()*.6,amp:.12+Math.random()*.16})}
+ // a few huge ones that reach right down to the ground and drag along it, holding the storm up
+ for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.4,d=new THREE.Vector3(Math.cos(a)*.55,-1,Math.sin(a)*.55).normalize();const pv=new THREE.Group();pv.quaternion.setFromUnitVectors(up,d);pv.position.copy(d).multiplyScalar(.4);core.add(tg(pv));
+  const t=new THREE.Mesh(tentGeo(3.3,.17,.01,i*3.1+7),MT);pv.add(tg(t));TN.push({pv,q:pv.quaternion.clone(),ph:Math.random()*9,sp:.25,amp:.06})}
+ // a dark shroud of smoke clinging to the heart, not a funnel
+ const SM=[];for(let i=0;i<34;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:stormT(),color:0x000000,transparent:true,opacity:.6,depthWrite:false}));const k=.9+Math.random()*1.1;sp.scale.setScalar(k);
+  sp.userData={a:Math.random()*Math.PI*2,b:(Math.random()-.5)*2.2,r:.7+Math.random()*.9,sp:.15+Math.random()*.3,k,ph:Math.random()*9};core.add(tg(sp));SM.push(sp)}
+ const LM=new THREE.LineBasicMaterial({color:0xb48cff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),LZ=[];for(let i=0;i<4;i++){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(10*3),3));const l=new THREE.Line(geo,LM.clone());l.frustumCulled=false;core.add(tg(l));LZ.push({l,t:0,next:Math.random()*2})}
+ const DB=[],dm=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:1}),lm=new THREE.MeshStandardMaterial({color:0x5a4020,roughness:1,side:THREE.DoubleSide});for(let i=0;i<18;i++){const leaf=i%2===0,o=new THREE.Mesh(leaf?new THREE.PlaneGeometry(.1,.06):new THREE.DodecahedronGeometry(.04+Math.random()*.05),leaf?lm:dm);o.userData={a:Math.random()*Math.PI*2,y:(Math.random()-.5)*2.6,r:1.4+Math.random()*1.6,sp:.3+Math.random()*.4};core.add(tg(o));DB.push(o)}
+ let blink=0,nextB=2+Math.random()*4;const qt=new THREE.Quaternion(),eu=new THREE.Euler();
  const F={parts,head:[],aura:[],eyes:[glow],show(v){for(const o of parts)o.visible=v},
-  tick(t,dt,pitch,vel){G.position.y=Math.sin(t*1.1)*.12;G.rotation.x=Math.max(-.25,Math.min(.25,(vel||0)*.02));
-   heart.scale.set(1+.05*Math.sin(t*1.7),.92+.05*Math.sin(t*2.1+1),.85+.04*Math.sin(t*1.3+2));core.rotation.y=Math.sin(t*.4)*.06;
+  tick(t,dt,pitch,vel){W.position.y=Math.sin(t*.7)*.08;W.rotation.x=Math.max(-.2,Math.min(.2,(vel||0)*.004));
+   heart.scale.set(1+.05*Math.sin(t*1.7),.92+.05*Math.sin(t*2.1+1),.85+.04*Math.sin(t*1.3+2));core.rotation.y=Math.sin(t*.25)*.05;
    eye.rotation.x=Math.max(-.6,Math.min(.6,-(pitch||0)));eye.rotation.y=Math.sin(t*.37)*.08;pupil.scale.setScalar(.9+.15*Math.sin(t*.8));iris.rotation.z+=dt*.2;glow.material.opacity=.45+.15*Math.sin(t*2.6);
-   nextB-=dt;if(nextB<=0&&blink<=0){blink=.22;nextB=2.5+Math.random()*5}let k=0;if(blink>0){blink-=dt;k=1-Math.abs(blink/.11-1)}lidT.rotation.x=-(1-k)*1.35;lidB.rotation.x=Math.PI+(1-k)*1.35;
-   for(const sp of SM){const u=sp.userData;u.a+=dt*u.sp;sp.position.set(Math.sin(u.a)*u.r,u.y+Math.sin(t*.8+u.ph)*.12,Math.cos(u.a)*u.r*.9);{const fr=Math.max(0,Math.cos(u.a))*Math.max(0,1-Math.abs(u.y-2.55)/1.1);sp.material.opacity=(.62+.2*Math.sin(t*1.2+u.ph))*(1-.92*fr)}const kk=u.k*(.92+.1*Math.sin(t*1.5+u.ph));sp.scale.set(kk,kk*.8,kk)}
-   for(const S2 of ST)S2.g.rotation.y+=dt*S2.s;
+   nextB-=dt;if(nextB<=0&&blink<=0){blink=.3;nextB=3+Math.random()*5}let k=0;if(blink>0){blink-=dt;k=1-Math.abs(blink/.15-1)}lidT.rotation.x=-(1-k)*1.35;lidB.rotation.x=Math.PI+(1-k)*1.35;
+   for(const n of TN){eu.set(Math.sin(t*n.sp+n.ph)*n.amp,Math.sin(t*n.sp*.7+n.ph*2)*n.amp,Math.cos(t*n.sp*.9+n.ph)*n.amp);qt.setFromEuler(eu);n.pv.quaternion.copy(n.q).multiply(qt)}
+   for(const sp of SM){const u=sp.userData;u.a+=dt*u.sp;const cb=Math.cos(u.b*.7);sp.position.set(Math.sin(u.a)*u.r*cb,u.b*.45+Math.sin(t*.6+u.ph)*.08,Math.cos(u.a)*u.r*cb*.8);
+    const fr=Math.max(0,Math.cos(u.a))*Math.max(0,1-Math.abs(sp.position.y)/.7);sp.material.opacity=(.5+.18*Math.sin(t*1.1+u.ph))*(1-.95*fr);const kk=u.k*(.92+.1*Math.sin(t*1.3+u.ph));sp.scale.setScalar(kk)}
    for(const o of DB){const u=o.userData;u.a+=dt*u.sp;o.position.set(Math.sin(u.a)*u.r,u.y+Math.sin(t+u.a)*.1,Math.cos(u.a)*u.r);o.rotation.x+=dt*3;o.rotation.y+=dt*2}
-   for(const L of LZ){L.next-=dt;if(L.next<=0){L.next=.6+Math.random()*2.2;L.t=.12;const P=L.l.geometry.attributes.position,a0=Math.random()*Math.PI*2,y0=1+Math.random()*2.8;for(let i=0;i<10;i++){const q=i/9,a=a0+q*(1+Math.random()*.5),r=.5+Math.random()*.6+(y0-q*.8-.4)*.3,y=y0-q*.8+(Math.random()-.5)*.25;P.setXYZ(i,Math.sin(a)*r,y,Math.cos(a)*r)}P.needsUpdate=true}
+   for(const L of LZ){L.next-=dt;if(L.next<=0){L.next=.5+Math.random()*1.8;L.t=.12;const P=L.l.geometry.attributes.position,d=new THREE.Vector3(Math.random()-.5,Math.random()-.6,Math.random()-.5).normalize();for(let i=0;i<10;i++){const q=i/9,r=.5+q*(1.6+Math.random()*.6);P.setXYZ(i,d.x*r+(Math.random()-.5)*.22,d.y*r+(Math.random()-.5)*.22,d.z*r+(Math.random()-.5)*.22)}P.needsUpdate=true}
     if(L.t>0){L.t-=dt;L.l.material.opacity=L.t>0?(.5+Math.random()*.5):0}}}};
  return F}
 function stormT(){if(stormT.t)return stormT.t;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<34;i++){const x=34+Math.random()*60,y=34+Math.random()*60,r=14+Math.random()*28,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(255,255,255,.5)');q.addColorStop(.6,'rgba(255,255,255,.18)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}return stormT.t=new THREE.CanvasTexture(c)}
