@@ -1379,7 +1379,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
   if(!pool){pool=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({map:smokeT(),color:0x000000,transparent:true,opacity:0,depthWrite:false}));pool.rotation.x=-PI/2;pool.userData.flatKeep=1;pool.renderOrder=1;S.add(pool)}
   const vis=me&&!flyOn&&!pl.dead;pool.material.opacity+=((vis?.75:0)-pool.material.opacity)*Math.min(1,dt*4);pool.visible=pool.material.opacity>.01;if(pool.visible){pool.position.set(pl.x,gy(pl.x,pl.z)+.04,pl.z);pool.scale.setScalar(1.05+.08*Math.sin(n*.002));pool.rotation.z+=dt*.2}
   try{for(const g of PCH.eyes())g.material.opacity=.75+.25*Math.sin(n*.013)*Math.sin(n*.0071+1)}catch(e){}
-  smT+=dt;if(smT<.045)return;smT=0;
+  smT+=dt;if(smT<.03)return;smT=0;
   if(me&&R0){const fp=cam.position.distanceTo(WP2.set(pl.x,pl.y+1.6,pl.z))<1.2,src=[];for(const A of R0.arms){src.push(A.el);if(!fp)src.push(A.sh)}for(const L of R0.legs)src.push(L.knee,L.ank||L.knee);if(!fp)src.push(R0.headG);src.push(R0.root);
    const o=src[Math.floor(Math.random()*src.length)];if(o){o.getWorldPosition(WP2);const m=sprite(smokeT());m.material.opacity=.7;m.position.set(WP2.x+(Math.random()-.5)*.18,WP2.y+(Math.random()-.5)*.15,WP2.z+(Math.random()-.5)*.18);const k=.18+Math.random()*.22;m.scale.set(k,k,k);
     puffs.push({m,t:0,life:.9+Math.random()*.7,vy:.35+Math.random()*.4,k,vx:(Math.random()-.5)*.5-(flyOn?flyV.x*.15:0),vz:(Math.random()-.5)*.5-(flyOn?flyV.z*.15:0)})}}
@@ -6042,21 +6042,63 @@ function update(){
  let lo=1e9;legs.forEach(L=>{const h=L.hip.rotation.x,k=L.knee.rotation.x;lo=Math.min(lo,.85-.35*Math.cos(h)-.5*Math.cos(h+k))});
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
- try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}try{QST.heliPose(arms,legs,root)}catch(e){}
+ try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
+  SFT.value=performance.now()*.001;applyForm();if(SHD&&FORMP){const near=cam.position.distanceTo(headG.getWorldPosition(new THREE.Vector3()))<.6;for(const o of FORMP.head)o.visible=!near}try{QST.heliPose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
  if(show!==headOn){headOn=show;for(const m of headMats){m.colorWrite=show;m.depthWrite=show}}}
 // the Shadow outfit: skin, face, ears and eyes go flat black, and only the two small white eyes are left
 const SHB=0x000000,SHC=new Map(),SHL=[HM.ear,HM.neck,HM.eye,HM.iris,HM.lid,HM.lash,HM.hair,HM.pupil,skinB,nailM],SHALL=new Set([...SHL,HM.face,HM.shEye]);let SHD=false;
-function shadow(on){on=!!on;if(on)holder.traverse(o=>{if(o.isMesh&&o.material&&o.material!==HM.shEye&&!(o.userData&&o.userData.eyeG)){if(!RIMW.has(o.material))rimPatch(o.material,SHRIM);else if(o.material.userData.rimU!==SHRIM&&!BASEC_has(o.material))o.material.userData.rimU=SHRIM}});if(on===SHD)return;SHD=on;SHRIM.value=on?1:0;for(const g of EYEG)g.visible=on;for(const m of SHO){if(on){SHOR.set(m,[m.roughness,m.map,m.color.getHex()]);m.color.setHex(0);m.roughness=1;m.map=null;m.needsUpdate=true}else if(SHOR.has(m)){const v=SHOR.get(m);m.roughness=v[0];m.map=v[1];if(m.color.getHex()===0)m.color.setHex(v[2]);SHOR.delete(m);m.needsUpdate=true}}for(const m of SHL){if(on){SHC.set(m,[m.color.getHex(),m.roughness]);m.color.setHex(SHB);m.roughness=1}else{const v=SHC.get(m);if(v){m.color.setHex(v[0]);m.roughness=v[1]}}}
+function shadow(on){on=!!on;if(on)holder.traverse(o=>{if(o.isMesh&&o.material&&o.material!==HM.shEye&&!(o.userData&&o.userData.eyeG)){if(!RIMW.has(o.material))rimPatch(o.material,SHRIM);else if(o.material.userData.rimU!==SHRIM&&!BASEC_has(o.material))o.material.userData.rimU=SHRIM}});if(on===SHD)return;SHD=on;SHRIM.value=on?1:0;for(const g of EYEG)g.visible=false;setTimeout(()=>{try{applyForm()}catch(e){}},0);for(const m of SHO){if(on){SHOR.set(m,[m.roughness,m.map,m.color.getHex()]);m.color.setHex(0);m.roughness=1;m.map=null;m.needsUpdate=true}else if(SHOR.has(m)){const v=SHOR.get(m);m.roughness=v[0];m.map=v[1];if(m.color.getHex()===0)m.color.setHex(v[2]);SHOR.delete(m);m.needsUpdate=true}}for(const m of SHL){if(on){SHC.set(m,[m.color.getHex(),m.roughness]);m.color.setHex(SHB);m.roughness=1}else{const v=SHC.get(m);if(v){m.color.setHex(v[0]);m.roughness=v[1]}}}
  HM.face.vertexColors=!on;HM.face.color.setHex(on?SHB:0xffffff);HM.face.roughness=on?.97:.55;HM.face.needsUpdate=true;HM.shEye.visible=on}
+
+// ---- the embodiment of darkness: with the Shadow on, the body is replaced by a featureless figure of living shadow: a long,
+// lean silhouette with a narrow waist, a smooth eyeless-looking head with two burning slits, long thin clawed fingers, legs
+// that thin away to nothing, and torn ribbons of darkness streaming from the shoulders. Its edges are eaten away by moving
+// noise so it seems to smoke at the outline; a faint violet glow lines the silhouette. It moves with the same skeleton.
+const SFT={value:0};
+function voidMat(){if(voidMat.m)return voidMat.m;const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:1});
+ m.onBeforeCompile=sh=>{sh.uniforms.uT=SFT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uT;float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}')
+   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 nV0=normalize(vViewPosition);float fr0=1.-clamp(abs(dot(normalize(vNormal),nV0)),0.,1.);float nz=n3(vWP*9.+vec3(0.,-uT*1.8,uT*.4))*.65+n3(vWP*22.-vec3(0.,uT*3.,0.))*.35;if(fr0>.5+.42*nz)discard;}')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),5.);float fl=.7+.3*sin(uT*2.3+vWP.y*6.);totalEmissiveRadiance+=fr*vec3(.24,.1,.55)*.5*fl;}')};
+ m.customProgramCacheKey=()=>'voidform';return voidMat.m=m}
+function ribbonMat(){if(ribbonMat.m)return ribbonMat.m;return ribbonMat.m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:SFT},
+  vertexShader:'uniform float uT;varying vec2 vU;varying float vS;attribute float seed;void main(){vU=uv;vS=seed;vec3 p=position;float d=1.-uv.y;p.z-=d*d*.32;p.x+=sin(uT*2.1+seed*7.+d*4.)*d*.12;p.z+=sin(uT*1.6+seed*3.+d*5.)*d*.16;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+  fragmentShader:'uniform float uT;varying vec2 vU;varying float vS;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float d=1.-vU.y,e=1.-abs(vU.x-.5)*2.;float nz=n(vec2(vU.x*5.+vS*9.,vU.y*7.+uT*1.4));float a=smoothstep(0.,.35,e)*(1.-smoothstep(.45,1.,d+nz*.35))*.92;if(a<.02)discard;gl_FragColor=vec4(vec3(.012,.006,.02)+vec3(.12,.05,.25)*pow(1.-e,3.)*(1.-d),a);}'})}
+function buildForm(rg){const M=voidMat(),parts=[],V3=(x,y,z)=>new THREE.Vector3(x,y,z),tag=o=>{o.userData.shForm=1;o.castShadow=true;o.receiveShadow=false;parts.push(o);return o};
+ // a limb between two points, tapering, with rounded ends
+ const limb=(par,a,b,r0,r1)=>{const d=b.clone().sub(a),L=d.length(),g=new THREE.CylinderGeometry(r1,r0,L,14,4,false);g.translate(0,L/2,0);const o=new THREE.Mesh(g,M);o.position.copy(a);o.quaternion.setFromUnitVectors(V3(0,1,0),d.clone().normalize());par.add(tag(o));
+  const j=new THREE.Mesh(new THREE.SphereGeometry(r0,14,10),M);j.position.copy(a);par.add(tag(j));return o};
+ // torso: a long narrow-waisted body, shoulders wide, flattened front to back
+ const prof=[[.0,.8],[.13,.84],[.155,.92],[.13,1.02],[.125,1.1],[.165,1.22],[.205,1.34],[.215,1.41],[.17,1.47],[.07,1.53],[.055,1.58],[0,1.6]].map(([r,y])=>new THREE.Vector2(r,y));
+ const tor=new THREE.Mesh(new THREE.LatheGeometry(prof,22),M);tor.scale.z=.68;rg.root.add(tag(tor));
+ for(const sx of[-1,1]){const sp=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),M);sp.position.set(sx*.215,1.36,0);sp.scale.set(1.2,.9,.9);rg.root.add(tag(sp))}
+ // head: a smooth, slightly long skull with two narrow burning eyes
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),M);hd.scale.set(.1,.135,.112);hd.position.set(0,.165,.01);rg.headG.add(tag(hd));
+ const ch=new THREE.Mesh(new THREE.ConeGeometry(.055,.09,14),M);ch.rotation.x=Math.PI;ch.position.set(0,.05,.035);rg.headG.add(tag(ch));
+ const eyeM=new THREE.MeshBasicMaterial({color:0xf6f2ff}),eyes=[];for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),eyeM);e.scale.set(.026,.008,.012);e.position.set(sx*.04,.18,.104);e.rotation.z=-sx*.28;e.userData.shForm=1;rg.headG.add(e);parts.push(e);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:eyeGlowT(),color:0xe4dcff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(.1);gl.position.set(sx*.04,.18,.11);gl.userData.shForm=1;rg.headG.add(gl);parts.push(gl);eyes.push(gl)}
+ const head=[hd,ch,...parts.slice(-4)];
+ // arms: long and thin, hands ending in long clawed fingers
+ for(const A of rg.arms){const s=A.s,e=A.el.position.clone();limb(A.sh,V3(0,0,0),e,.052,.042);const h=V3(.071*s,-.242,.017);limb(A.el,V3(0,0,0),h,.042,.028);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.034,12,8),M);hand.position.copy(h);hand.scale.set(.8,1.2,.55);A.el.add(tag(hand));
+  for(let f=0;f<4;f++){const sp=(f-1.5)*.014,g=new THREE.ConeGeometry(.0075,.15,6);g.translate(0,-.075,0);const c=new THREE.Mesh(g,M);c.position.set(h.x+sp*s*.6,h.y-.025,h.z+sp);c.rotation.set(-.12+f*.02,0,s*(.05+f*.05));A.el.add(tag(c))}
+  const th=new THREE.ConeGeometry(.007,.09,6);th.translate(0,-.045,0);const t2=new THREE.Mesh(th,M);t2.position.set(h.x-s*.02,h.y-.01,h.z+.03);t2.rotation.set(-.5,0,-s*.5);A.el.add(tag(t2))}
+ // legs: thinning away to points, no feet — they dissolve into the smoke below
+ for(const L of rg.legs){limb(L.hip,V3(0,0,0),L.knee.position.clone(),.072,.052);limb(L.knee,V3(0,0,0),L.ank.position.clone(),.052,.032);const g=new THREE.ConeGeometry(.032,.2,10);g.translate(0,-.1,0);const tip=new THREE.Mesh(g,M);tip.rotation.x=Math.PI;tip.rotation.x=0;tip.scale.y=1;L.ank.add(tag(tip));tip.rotation.z=Math.PI;tip.position.y=-.2;tip.rotation.z=0;tip.geometry.rotateX(Math.PI);tip.geometry.translate(0,-.0,0)}
+ // ribbons of darkness from the shoulders and back
+ const RM=ribbonMat();for(let i=0;i<7;i++){const w=.08+Math.random()*.07,L=.75+Math.random()*.55,g=new THREE.PlaneGeometry(w,L,2,10);g.translate(0,-L/2,0);const sd=new Float32Array(g.attributes.position.count).fill(Math.random());g.setAttribute('seed',new THREE.BufferAttribute(sd,1));
+  const o=new THREE.Mesh(g,RM);const a=(i/6-.5)*2.2;o.position.set(Math.sin(a)*.17,1.44-Math.abs(a)*.05,-.09-Math.cos(a)*.03);o.rotation.y=a*.5;o.userData.shForm=1;o.renderOrder=2;rg.root.add(o);parts.push(o)}
+ return{parts,head,eyes,show(v){for(const o of parts)o.visible=v}}}
+
 // a copy of one of these materials as it looks without the Shadow (for other people built from your model)
 function fix(m,c){if(SHD&&SHOR&&SHOR.has(m)){const v=SHOR.get(m);c.roughness=v[0];c.map=v[1];c.color.setHex(v[2])}if(SHD&&SHC.has(m)){const v=SHC.get(m);c.color.setHex(v[0]);c.roughness=v[1]}if(m===HM.face&&SHD){c.vertexColors=true;c.color.setHex(0xffffff);c.roughness=.55}if(m===HM.shEye)c.visible=false;return c}
 // everything else you wear goes black too (boots' soles, buckles, laces, the knife, the watch): only the outfit's own colours are left to the outfit
 {const PB=[0x434b35,0x353c2a,0x4a4338,0x3b352c,0x8a8578,0x3a4030,0x2c3124,0x5b3c23];holder.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.color||m===HM.shEye||m===HM.face||SHALL.has(m)||PB.includes(m.color.getHex()))return;SHL.push(m);SHALL.add(m)})}
 // the rim: added to the materials' own shaders once; a per-material switch decides whether it shows
-const SHRIM={value:0},EYEG=[];
+const SHRIM={value:0},EYEG=[];let FORMP=null;function applyForm(){if(SHD){if(!FORMP)FORMP=buildForm({root,arms,legs,headG});for(const o of BODYM)o.visible=false;FORMP.show(true)}else if(FORMP&&FORMP.parts[0].visible){FORMP.show(false);for(const o of BODYM)o.visible=true;try{SKIN.reapply()}catch(e){}}}const BODYM=[];holder.traverse(o=>{if(o.isMesh)BODYM.push(o)});
 const RIMW=new WeakSet();function rimPatch(m,U){if(!m||!m.isMeshStandardMaterial||RIMW.has(m))return;RIMW.add(m);m.userData.rimU=U;const prev=m.onBeforeCompile,key=m.customProgramCacheKey?m.customProgramCacheKey():'';
  m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uRim=this.userData.rimU&&this.userData.rimU.isRimU?this.userData.rimU:(this.userData.rimU=Object.assign({value:0},{isRimU:true}));
   if(sh.fragmentShader.indexOf('uRim')<0)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRim;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRim>0.){vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),3.2);totalEmissiveRadiance+=uRim*fr*vec3(.3,.17,.7)*.55;}')};
@@ -6067,7 +6109,7 @@ holder.traverse(o=>{if(o.isMesh&&o.material===HM.shEye&&o.parent){const sp=new T
 function eyeGlowT(){if(eyeGlowT.t)return eyeGlowT.t;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(230,220,255,.8)');r.addColorStop(1,'rgba(150,110,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return eyeGlowT.t=new THREE.CanvasTexture(c)}
 const BASEC=new Map();function BASEC_has(m){for(const v of BASEC.values())if(v===m)return true;return false}function base(m){if(!BASEC.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.userData.rimU={value:0,isRimU:true};if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;BASEC.set(m,fix(m,c))}return BASEC.get(m)}
 function age(a){const k=AGEK(a);AGS=k.st;headG.scale.setScalar(k.hd);headG.rotation.x=k.st*.9;const c=new THREE.Color(HAIR0).lerp(GREY,k.g);if(SHD&&SHC.has(HM.hair))SHC.get(HM.hair)[0]=c.getHex();else HM.hair.color.copy(c)}
-return{update,shadow,age,rimPatch,eyeGlowT,eyes:()=>EYEG,isShadow:()=>SHD,fix,base,affected:m=>SHALL.has(m),mats:()=>({face:HM.face,shEye:HM.shEye,all:SHALL,outfit:SHO,hair:HM.hair,hair0:HAIR0,grey:GREY}),rig:()=>({holder,root,legs,arms,headMats,headG})}
+return{update,shadow,age,rimPatch,eyeGlowT,buildForm,eyes:()=>FORMP?FORMP.eyes:EYEG,isShadow:()=>SHD,fix,base,affected:m=>SHALL.has(m),mats:()=>({face:HM.face,shEye:HM.shEye,all:SHALL,outfit:SHO,hair:HM.hair,hair0:HAIR0,grey:GREY}),rig:()=>({holder,root,legs,arms,headMats,headG})}
 })(T,S);
 
 
@@ -7588,7 +7630,7 @@ const QST=(function(){
  const add=(g,m,par,p,r)=>{const o=new T.Mesh(g,m);if(p)o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=true;o.receiveShadow=true;par.add(o);return o};
  const cvT=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
  // a person cloned from the player's own model, re-dressed
- function person(jk,jkD,extra){const RIG=PCH.rig(),src=[];RIG.holder.traverse(o=>src.push(o));const cl=RIG.holder.clone(true),dst=[];cl.traverse(o=>dst.push(o));const map=o=>dst[src.indexOf(o)];
+ function person(jk,jkD,extra){const RIG=PCH.rig(),src=[];RIG.holder.traverse(o=>src.push(o));const cl=RIG.holder.clone(true),dst=[];cl.traverse(o=>dst.push(o));{const rm=[];cl.traverse(o=>{if(o.userData&&o.userData.shForm)rm.push(o)});for(const o of rm)o.parent&&o.parent.remove(o)}const map=o=>dst[src.indexOf(o)];
   const A=mat(jk,.92,{side:T.DoubleSide}),B=mat(jkD,.92,{side:T.DoubleSide}),hc=new Map();
   cl.traverse(o=>{o.visible=true;if(!o.isMesh)return;let m=o.material;if(SKB.has(m)){m=SKB.get(m);o.material=m}if(RIG.headMats.includes(m)){if(!hc.has(m)){const c=m.clone();if(SKH.has(m))c.color.setHex(SKH.get(m));c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.colorWrite=c.depthWrite=true;PCH.fix(m,c);hc.set(m,c)}o.material=hc.get(m)}
    else if(PCH.affected(m))o.material=PCH.base(m);else if(m&&m.color){const h=m.color.getHex();if(h===0x434b35)o.material=A;else if(h===0x353c2a)o.material=B}});
@@ -8384,6 +8426,7 @@ const SKIN=(function(){
  // other players' avatars wear their outfit
  const SHM={},SHAV=new Set();function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=(bd.length===2||bd.length===3)&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1},ag=bd.length===3&&isFinite(bd[2])?clampA(bd[2]):30,ak=AGEK(ag);a.cl.scale.set(bb.w*ak.h*ak.w,bb.h*ak.h,bb.w*ak.h*ak.w);if(a.pch&&a.headG){a.headG.scale.setScalar(ak.hd);a.headG.rotation.x=ak.st*.9;a.ageSt=ak.st;if(a.ageA!==ag&&a.sparts){a.ageA=ag;const SM=PCH.mats();if(!a.hairM){const P=a.sparts.find(q=>q.src===SM.hair);if(P){a.hairM=P.m0.clone();P.m0=a.hairM;if(!a.shOn)P.o.material=a.hairM}}if(a.hairM)a.hairM.color.setHex(SM.hair0).lerp(SM.grey,ak.g)}}id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
   if(a.pch&&a.sparts&&a.shOn!==!!s.sh){a.shOn=!!s.sh;const SM=PCH.mats();if(!SHM.b){SHM.b=new T.MeshStandardMaterial({color:0x000000,roughness:1});SHM.e=new T.MeshBasicMaterial({color:0xf4f4f0});try{PCH.rimPatch(SHM.b,{value:1,isRimU:true})}catch(e){}}
+    try{if(a.shOn&&!a.form)a.form=PCH.buildForm({root:a.root,arms:a.arms,legs:a.legs,headG:a.headG});if(a.form){a.form.show(a.shOn);for(const P of a.sparts)P.o.visible=!a.shOn}if(a.eyeG)a.eyeG.forEach(g=>g.visible=false)}catch(e){console.warn(e)}
     try{if(a.shOn)SHAV.add(a);else SHAV.delete(a);if(a.eyeG)a.eyeG.forEach(g=>g.visible=a.shOn);else if(a.shOn){a.eyeG=[];for(const P of a.sparts)if(P.src===SM.shEye){const g=P.o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2,hw=(bb.max.x-bb.min.x)/2;for(const sx of[-1,1]){const sp=new T.Sprite(new T.SpriteMaterial({map:PCH.eyeGlowT(),color:0xe9e2ff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));sp.position.set(cx+sx*hw*.75,cy,cz);sp.scale.setScalar(.085);P.o.add(sp);a.eyeG.push(sp)}}}}catch(e){}
    for(const P of a.sparts){if(P.src===SM.shEye)P.o.material=a.shOn?SHM.e:P.m0;else if(SM.all.has(P.src)||(SM.outfit&&SM.outfit.has(P.src)))P.o.material=a.shOn?SHM.b:P.m0}}
   if(a.pch){for(const i in a.pm)a.pm[i].color.setHex(s.c[i]);const hid=q.length===3?q[2]:q[0],spc=isModelHat(hid);for(const o of a.capMs)o.visible=!spc;a.hats=a.hats||{};
@@ -8395,7 +8438,7 @@ const SKIN=(function(){
   if(a.mats.jk){const tx=s.pat?(PAT[s.pat]||(PAT[s.pat]=pat(s.pat))):null;if(a.mats.jk.map!==tx){a.mats.jk.map=tx;a.mats.jk.needsUpdate=true}}}
  setTimeout(()=>{loadBody();apply(parts());render()},0);
  {let lk;setInterval(()=>{let k=null;try{k=ACC.key()}catch(e){}if(k!==lk){lk=k;try{apply(parts());render()}catch(e){}}},1500)}
- return{shAvatars:()=>SHAV,_load:()=>{own=LS('bnwSkins',[]);cur=LS('bnwSkin','ranger');mix=LS('bnwMix',null);try{loadBody()}catch(e){}if(!L.find(s=>s.id===cur))cur='ranger';try{apply(parts())}catch(e){}try{render()}catch(e){}},code,parts,L,def,has,why,svg,wear,buy,apply,render,paintAv,cur:()=>cur,shadowOn:()=>!!look(parts()).sh,owned:id=>own.includes(id),_pv:()=>PV}})();
+ return{shAvatars:()=>SHAV,reapply:()=>{try{apply(parts())}catch(e){}},_load:()=>{own=LS('bnwSkins',[]);cur=LS('bnwSkin','ranger');mix=LS('bnwMix',null);try{loadBody()}catch(e){}if(!L.find(s=>s.id===cur))cur='ranger';try{apply(parts())}catch(e){}try{render()}catch(e){}},code,parts,L,def,has,why,svg,wear,buy,apply,render,paintAv,cur:()=>cur,shadowOn:()=>!!look(parts()).sh,owned:id=>own.includes(id),_pv:()=>PV}})();
 // ================= ACCOUNTS =================
 // Game accounts live inside the player's Claude sign-in. Each Claude user can keep several game accounts
 // (siblings sharing a computer, say), each with its own username and password. Passwords are salted and
@@ -9275,7 +9318,7 @@ const MP=(function(){
   const bset=new Map(bones.map(b=>[b[1],b[0]])),save=bones.map(b=>[b[1].rotation.clone(),b[1].position.clone()]),hs=R.holder.position.clone(),hr=R.holder.rotation.clone(),hsc=R.holder.scale.clone();
   bones.forEach(b=>{if(b[0]!=='head')b[1].rotation.set(0,0,0)});R.root.position.set(0,0,0);R.holder.position.set(0,0,0);R.holder.rotation.set(0,0,0);R.holder.scale.set(1,1,1);R.holder.updateMatrixWorld(true);
   const groups=new Map(),head=new Set(R.headMats),inv=new T.Matrix4(),rel=new T.Matrix4(),nm=new T.Matrix3();
-  R.holder.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;let p=o.parent,bone=null;for(let q=o;q;q=q.parent){if(q.name==='propCap'||q.name==='skullHelm')return}
+  R.holder.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position||(o.userData&&o.userData.shForm))return;let p=o.parent,bone=null;for(let q=o;q;q=q.parent){if(q.name==='propCap'||q.name==='skullHelm')return}
    while(p){if(bset.has(p)){bone=bset.get(p);break}p=p.parent}if(!bone)return;
    let m=o.material;if(SKB.has(m))m=SKB.get(m);const key=bone+'|'+m.uuid;if(!groups.has(key))groups.set(key,{bone,m,list:[],crown:false});const G=groups.get(key);if(o.userData.crown)G.crown=true;
    const bo=bones.find(b=>b[0]===bone)[1];inv.copy(bo.matrixWorld).invert();rel.multiplyMatrices(inv,o.matrixWorld);G.list.push({g:o.geometry,M:rel.clone(),crownS:o.userData.crown?o.scale.clone():null,crownP:o.userData.crown?o.position.clone():null})});
