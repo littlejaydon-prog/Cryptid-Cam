@@ -1383,7 +1383,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
   if(me&&R0){const fp=cam.position.distanceTo(WP2.set(pl.x,pl.y+1.6,pl.z))<1.2,src=[];for(const A of R0.arms){src.push(A.el);if(!fp)src.push(A.sh)}for(const L of R0.legs)src.push(L.knee,L.ank||L.knee);if(!fp)src.push(R0.headG);src.push(R0.root);
    const o=src[Math.floor(Math.random()*src.length)];if(o){o.getWorldPosition(WP2);const m=sprite(smokeT());m.material.opacity=.7;m.position.set(WP2.x+(Math.random()-.5)*.18,WP2.y+(Math.random()-.5)*.15,WP2.z+(Math.random()-.5)*.18);const k=.18+Math.random()*.22;m.scale.set(k,k,k);
     puffs.push({m,t:0,life:.9+Math.random()*.7,vy:.35+Math.random()*.4,k,vx:(Math.random()-.5)*.5-(flyOn?flyV.x*.15:0),vz:(Math.random()-.5)*.5-(flyOn?flyV.z*.15:0)})}}
-  try{for(const a of SKIN.shAvatars()){if(!a.cl||!a.cl.parent||!a.cl.visible)continue;const q=a.cl.position;const m=sprite(smokeT());m.material.opacity=.65;m.position.set(q.x+(Math.random()-.5)*.6,q.y+.2+Math.random()*1.5,q.z+(Math.random()-.5)*.6);const k=.2+Math.random()*.25;m.scale.set(k,k,k);puffs.push({m,t:0,life:1+Math.random()*.6,vy:.4+Math.random()*.4,k,vx:(Math.random()-.5)*.4,vz:(Math.random()-.5)*.4})}}catch(e){}}
+  try{for(const a of SKIN.shAvatars()){if(!a.cl||!a.cl.parent||!a.cl.visible)continue;if(a.form&&a.form.tick)a.form.tick(n*.001,.045);const q=a.cl.position;const m=sprite(smokeT());m.material.opacity=.65;m.position.set(q.x+(Math.random()-.5)*.6,q.y+.2+Math.random()*1.5,q.z+(Math.random()-.5)*.6);const k=.2+Math.random()*.25;m.scale.set(k,k,k);puffs.push({m,t:0,life:1+Math.random()*.6,vy:.4+Math.random()*.4,k,vx:(Math.random()-.5)*.4,vz:(Math.random()-.5)*.4})}}catch(e){}}
  let ping=null,pingL=null,pingA=null,pingT=0;const ringT=()=>tex('pingring',g=>{g.strokeStyle='rgba(200,170,255,1)';g.lineWidth=7;g.shadowColor='rgba(160,110,255,1)';g.shadowBlur=14;g.beginPath();g.arc(64,64,52,0,7);g.stroke()});
  function pingTick(c,n,dt){if(!ping){ping=[0,1].map(()=>{const m=sprite(ringT(),true);m.material.depthTest=false;m.renderOrder=998;m.visible=false;return m});
    pingL=document.createElement('div');pingL.style.cssText='position:fixed;z-index:31;pointer-events:none;transform:translate(-50%,0);font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.14em;color:#e6dcff;text-shadow:0 0 6px #6a3cff,0 1px 2px #000;text-align:center;display:none';document.body.appendChild(pingL);
@@ -6043,7 +6043,7 @@ function update(){
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
  try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
-  SFT.value=performance.now()*.001;applyForm();if(SHD&&FORMP){const near=cam.position.distanceTo(headG.getWorldPosition(new THREE.Vector3()))<.6;for(const o of FORMP.head)o.visible=!near}try{QST.heliPose(arms,legs,root)}catch(e){}
+  SFT.value=performance.now()*.001;applyForm();if(SHD&&FORMP)FORMP.tick(SFT.value,Math.min(.05,(performance.now()-(update.fl||performance.now()))/1000)),update.fl=performance.now();if(SHD&&FORMP){const near=cam.position.distanceTo(headG.getWorldPosition(new THREE.Vector3()))<.6;for(const o of FORMP.head)o.visible=!near}try{QST.heliPose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
@@ -6058,41 +6058,65 @@ function shadow(on){on=!!on;if(on)holder.traverse(o=>{if(o.isMesh&&o.material&&o
 // that thin away to nothing, and torn ribbons of darkness streaming from the shoulders. Its edges are eaten away by moving
 // noise so it seems to smoke at the outline; a faint violet glow lines the silhouette. It moves with the same skeleton.
 const SFT={value:0};
-function voidMat(){if(voidMat.m)return voidMat.m;const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:1});
- m.onBeforeCompile=sh=>{sh.uniforms.uT=SFT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uT;float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}')
+const NZ='float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
+// the void flesh: black, edges eaten by moving noise so it seems to smoke, a sick violet sheen along the silhouette that crawls;
+// with bend on, the mesh writhes (tentacles): each vertex sways by how far along the tentacle it is
+function voidMat(bend){const key=bend?'b':'s';voidMat.c=voidMat.c||{};if(voidMat.c[key])return voidMat.c[key];const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:1,metalness:1});
+ m.onBeforeCompile=sh=>{sh.uniforms.uT=SFT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uT;'+(bend?'attribute vec2 tent;':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(bend?'{float s=clamp(transformed.y/tent.x,0.,1.),sd=tent.y,amp=s*s*tent.x*.42;transformed.x+=sin(uT*1.4+sd*6.3+s*4.2)*amp+sin(uT*3.1+sd*2.+s*9.)*amp*.18;transformed.z+=cos(uT*1.1+sd*4.1+s*3.6)*amp*.9;transformed.y-=amp*.25*(1.+sin(uT*.9+sd));}':''))
+   .replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uT;'+NZ)
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 nV0=normalize(vViewPosition);float fr0=1.-clamp(abs(dot(normalize(vNormal),nV0)),0.,1.);float nz=n3(vWP*9.+vec3(0.,-uT*1.8,uT*.4))*.65+n3(vWP*22.-vec3(0.,uT*3.,0.))*.35;if(fr0>.5+.42*nz)discard;}')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),5.);float fl=.7+.3*sin(uT*2.3+vWP.y*6.);totalEmissiveRadiance+=fr*vec3(.24,.1,.55)*.5*fl;}')};
- m.customProgramCacheKey=()=>'voidform';return voidMat.m=m}
-function ribbonMat(){if(ribbonMat.m)return ribbonMat.m;return ribbonMat.m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:SFT},
-  vertexShader:'uniform float uT;varying vec2 vU;varying float vS;attribute float seed;void main(){vU=uv;vS=seed;vec3 p=position;float d=1.-uv.y;p.z-=d*d*.32;p.x+=sin(uT*2.1+seed*7.+d*4.)*d*.12;p.z+=sin(uT*1.6+seed*3.+d*5.)*d*.16;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-  fragmentShader:'uniform float uT;varying vec2 vU;varying float vS;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float d=1.-vU.y,e=1.-abs(vU.x-.5)*2.;float nz=n(vec2(vU.x*5.+vS*9.,vU.y*7.+uT*1.4));float a=smoothstep(0.,.35,e)*(1.-smoothstep(.45,1.,d+nz*.35))*.92;if(a<.02)discard;gl_FragColor=vec4(vec3(.012,.006,.02)+vec3(.12,.05,.25)*pow(1.-e,3.)*(1.-d),a);}'})}
-function buildForm(rg){const M=voidMat(),parts=[],V3=(x,y,z)=>new THREE.Vector3(x,y,z),tag=o=>{o.userData.shForm=1;o.castShadow=true;o.receiveShadow=false;parts.push(o);return o};
- // a limb between two points, tapering, with rounded ends
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 nV=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normalize(normal),nV)),0.,1.),4.);float vein=pow(n3(vWP*14.+vec3(uT*.3,-uT*.6,0.)),6.)*3.;float fl=.65+.35*sin(uT*2.3+vWP.y*6.);totalEmissiveRadiance+=fr*vec3(.26,.08,.5)*.42*fl+vec3(.22,.04,.38)*vein*.14;}')};
+ m.customProgramCacheKey=()=>'voidform'+key;return voidMat.c[key]=m}
+// a tapering tube along +y (0..L), radius r0 at the root to r1 at the tip, tagged for the writhing shader
+function tentGeo(L,r0,r1,seed){const g=new THREE.CylinderGeometry(r1,r0,L,10,18,false);g.translate(0,L/2,0);const n=g.attributes.position.count,t=new Float32Array(n*2);for(let i=0;i<n;i++){t[i*2]=L;t[i*2+1]=seed}g.setAttribute('tent',new THREE.BufferAttribute(t,2));return g}
+// an eye: a pale burning ball with a thin black slit and a glow; it blinks on its own
+function eyeOf(par,p,r,face,parts,eyes){const g=new THREE.Group();g.position.copy(p);
+ g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),face.clone().normalize());
+ const b=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),eyeOf.w||(eyeOf.w=new THREE.MeshBasicMaterial({color:0xe9e0c8})));b.scale.z=.6;g.add(b);
+ const pu=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),eyeOf.k||(eyeOf.k=new THREE.MeshBasicMaterial({color:0x050002})));pu.scale.set(.18,.85,.3);pu.position.z=r*.5;g.add(pu);
+ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:eyeGlowT(),color:0xd8c8ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(r*4.2);gl.position.z=r*.4;g.add(gl);
+ for(const o of[g,b,pu,gl])o.userData.shForm=1;par.add(g);parts.push(g);const E={g,b,pu,gl,r,next:Math.random()*4,bt:0,look:Math.random()*9};eyes.push(E);return E}
+function buildForm(rg){const M=voidMat(false),MT=voidMat(true),parts=[],V3=(x,y,z)=>new THREE.Vector3(x,y,z),tag=o=>{o.userData.shForm=1;o.castShadow=true;o.receiveShadow=false;parts.push(o);return o},EY=[],TN=[];
  const limb=(par,a,b,r0,r1)=>{const d=b.clone().sub(a),L=d.length(),g=new THREE.CylinderGeometry(r1,r0,L,14,4,false);g.translate(0,L/2,0);const o=new THREE.Mesh(g,M);o.position.copy(a);o.quaternion.setFromUnitVectors(V3(0,1,0),d.clone().normalize());par.add(tag(o));
   const j=new THREE.Mesh(new THREE.SphereGeometry(r0,14,10),M);j.position.copy(a);par.add(tag(j));return o};
- // torso: a long narrow-waisted body, shoulders wide, flattened front to back
- const prof=[[.0,.8],[.13,.84],[.155,.92],[.13,1.02],[.125,1.1],[.165,1.22],[.205,1.34],[.215,1.41],[.17,1.47],[.07,1.53],[.055,1.58],[0,1.6]].map(([r,y])=>new THREE.Vector2(r,y));
- const tor=new THREE.Mesh(new THREE.LatheGeometry(prof,22),M);tor.scale.z=.68;rg.root.add(tag(tor));
- for(const sx of[-1,1]){const sp=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),M);sp.position.set(sx*.215,1.36,0);sp.scale.set(1.2,.9,.9);rg.root.add(tag(sp))}
- // head: a smooth, slightly long skull with two narrow burning eyes
- const hd=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),M);hd.scale.set(.1,.135,.112);hd.position.set(0,.165,.01);rg.headG.add(tag(hd));
- const ch=new THREE.Mesh(new THREE.ConeGeometry(.055,.09,14),M);ch.rotation.x=Math.PI;ch.position.set(0,.05,.035);rg.headG.add(tag(ch));
- const eyeM=new THREE.MeshBasicMaterial({color:0xf6f2ff}),eyes=[];for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),eyeM);e.scale.set(.026,.008,.012);e.position.set(sx*.04,.18,.104);e.rotation.z=-sx*.28;e.userData.shForm=1;rg.headG.add(e);parts.push(e);
-  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:eyeGlowT(),color:0xe4dcff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(.1);gl.position.set(sx*.04,.18,.11);gl.userData.shForm=1;rg.headG.add(gl);parts.push(gl);eyes.push(gl)}
- const head=[hd,ch,...parts.slice(-4)];
- // arms: long and thin, hands ending in long clawed fingers
- for(const A of rg.arms){const s=A.s,e=A.el.position.clone();limb(A.sh,V3(0,0,0),e,.052,.042);const h=V3(.071*s,-.242,.017);limb(A.el,V3(0,0,0),h,.042,.028);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.034,12,8),M);hand.position.copy(h);hand.scale.set(.8,1.2,.55);A.el.add(tag(hand));
-  for(let f=0;f<4;f++){const sp=(f-1.5)*.014,g=new THREE.ConeGeometry(.0075,.15,6);g.translate(0,-.075,0);const c=new THREE.Mesh(g,M);c.position.set(h.x+sp*s*.6,h.y-.025,h.z+sp);c.rotation.set(-.12+f*.02,0,s*(.05+f*.05));A.el.add(tag(c))}
-  const th=new THREE.ConeGeometry(.007,.09,6);th.translate(0,-.045,0);const t2=new THREE.Mesh(th,M);t2.position.set(h.x-s*.02,h.y-.01,h.z+.03);t2.rotation.set(-.5,0,-s*.5);A.el.add(tag(t2))}
- // legs: thinning away to points, no feet — they dissolve into the smoke below
- for(const L of rg.legs){limb(L.hip,V3(0,0,0),L.knee.position.clone(),.072,.052);limb(L.knee,V3(0,0,0),L.ank.position.clone(),.052,.032);const g=new THREE.ConeGeometry(.032,.2,10);g.translate(0,-.1,0);const tip=new THREE.Mesh(g,M);tip.rotation.x=Math.PI;tip.rotation.x=0;tip.scale.y=1;L.ank.add(tag(tip));tip.rotation.z=Math.PI;tip.position.y=-.2;tip.rotation.z=0;tip.geometry.rotateX(Math.PI);tip.geometry.translate(0,-.0,0)}
- // ribbons of darkness from the shoulders and back
- const RM=ribbonMat();for(let i=0;i<7;i++){const w=.08+Math.random()*.07,L=.75+Math.random()*.55,g=new THREE.PlaneGeometry(w,L,2,10);g.translate(0,-L/2,0);const sd=new Float32Array(g.attributes.position.count).fill(Math.random());g.setAttribute('seed',new THREE.BufferAttribute(sd,1));
-  const o=new THREE.Mesh(g,RM);const a=(i/6-.5)*2.2;o.position.set(Math.sin(a)*.17,1.44-Math.abs(a)*.05,-.09-Math.cos(a)*.03);o.rotation.y=a*.5;o.userData.shForm=1;o.renderOrder=2;rg.root.add(o);parts.push(o)}
- return{parts,head,eyes,show(v){for(const o of parts)o.visible=v}}}
-
+ // a tentacle rooted at p, first pointing along dir, writhing
+ const tent=(par,p,dir,L,r0,seed)=>{const o=new THREE.Mesh(tentGeo(L,r0,r0*.08,seed),MT);o.position.copy(p);o.quaternion.setFromUnitVectors(V3(0,1,0),dir.clone().normalize());par.add(tag(o));TN.push(o);return o};
+ // a gaunt, too-long torso, ribs pushing through
+ const prof=[[.0,.8],[.12,.84],[.14,.92],[.1,1.03],[.095,1.12],[.15,1.24],[.2,1.36],[.215,1.43],[.16,1.5],[.06,1.56],[.05,1.62],[0,1.64]].map(([r,y])=>new THREE.Vector2(r,y));
+ const tor=new THREE.Mesh(new THREE.LatheGeometry(prof,22),M);tor.scale.z=.66;rg.root.add(tag(tor));
+ for(let i=0;i<5;i++)for(const sx of[-1,1]){const rb=new THREE.Mesh(new THREE.TorusGeometry(.13-i*.006,.008,6,14,1.5),M);rb.position.set(sx*.01,1.3-i*.045,.02);rb.rotation.set(0,sx>0?-.25:Math.PI+.25,0);rb.scale.set(1,1,.66);rg.root.add(tag(rb))}
+ for(const sx of[-1,1]){const sp=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),M);sp.position.set(sx*.215,1.37,0);sp.scale.set(1.2,.9,.9);rg.root.add(tag(sp))}
+ // the head: long, cracked open on top into a crown of small tentacles; covered in eyes; a vertical maw of teeth
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),M);hd.scale.set(.1,.16,.115);hd.position.set(0,.19,.015);rg.headG.add(tag(hd));
+ for(let i=0;i<7;i++){const a=(i/6-.5)*2.4,d=V3(Math.sin(a)*.55,1,-.35-Math.cos(a)*.25);tent(rg.headG,V3(Math.sin(a)*.05,.32,-.02-Math.cos(a)*.03),d,.22+Math.random()*.2,.018,i*1.7+.3)}
+ const EYP=[[0,.24,.95,.026],[-.38,.2,.9,.02],[.38,.2,.9,.02],[-.2,.29,.93,.014],[.22,.3,.92,.015],[-.55,.12,.8,.012],[.55,.1,.8,.013],[0,.33,.9,.011],[-.12,.15,.97,.01],[.14,.16,.97,.009]];
+ for(const[a,y,f,r]of EYP){const ny=(y-.19)/.16,c=Math.sqrt(Math.max(0,1-ny*ny));const p=V3(Math.sin(a)*.1*c,y,.015+Math.cos(a)*.115*c*f);eyeOf(rg.headG,p,r,V3(Math.sin(a)*.9,ny*.4,Math.cos(a)),parts,EY)}
+ const maw=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshBasicMaterial({color:0x1a0420}));maw.scale.set(.016,.055,.01);maw.position.set(0,.075,.115);maw.userData.shForm=1;rg.headG.add(maw);parts.push(maw);
+ const toothM=new THREE.MeshBasicMaterial({color:0xcfc6b0});for(let i=0;i<7;i++)for(const sx of[-1,1]){const t=new THREE.Mesh(new THREE.ConeGeometry(.004,.014,5),toothM);t.position.set(sx*.013,.03+i*.013,.117);t.rotation.z=sx*Math.PI/2;t.userData.shForm=1;rg.headG.add(t);parts.push(t)}
+ const head=[hd,maw,...parts.filter(o=>o.parent===rg.headG)];
+ // eyes open on the body too
+ for(const[x,y,z,r]of[[-.08,1.32,.135,.016],[.1,1.27,.13,.012],[.02,1.18,.1,.014],[-.14,1.42,.11,.01],[.16,1.4,.1,.011],[0,1.05,.09,.01]])eyeOf(rg.root,V3(x,y,z),r,V3(x*2,0,1),parts,EY);
+ // arms: long, thin, too many joints' worth of reach; clawed hands; eyes on the forearms
+ for(const A of rg.arms){const s=A.s,e=A.el.position.clone();limb(A.sh,V3(0,0,0),e,.048,.04);const h=V3(.085*s,-.3,.017);limb(A.el,V3(0,0,0),h,.04,.024);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.032,12,8),M);hand.position.copy(h);hand.scale.set(.8,1.25,.55);A.el.add(tag(hand));
+  for(let f=0;f<5;f++){const sp=(f-2)*.012,g=new THREE.ConeGeometry(.007,.2,6);g.translate(0,-.1,0);const c=new THREE.Mesh(g,M);c.position.set(h.x+sp*s*.6,h.y-.025,h.z+sp);c.rotation.set(-.15+f*.03,0,s*(.02+f*.06));A.el.add(tag(c))}
+  eyeOf(A.el,V3(.04*s,-.13,.03),.011,V3(s*.4,0,1),parts,EY)}
+ // a second, smaller pair of arms folded out of the ribs, slowly flexing
+ const XA=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*.12,1.16,.03);rg.root.add(g);g.userData.shForm=1;parts.push(g);const e=new THREE.Group();e.position.set(s*.12,-.16,.06);g.add(e);e.userData.shForm=1;
+  limb(g,V3(0,0,0),e.position.clone(),.028,.022);limb(e,V3(0,0,0),V3(-s*.02,-.2,.12),.022,.012);for(let f=0;f<3;f++){const cg=new THREE.ConeGeometry(.005,.12,5);cg.translate(0,-.06,0);const c=new THREE.Mesh(cg,M);c.position.set(-s*.02+(f-1)*.01,-.2,.12);c.rotation.set(-.6,0,s*(f-1)*.25);e.add(tag(c))}XA.push({g,e,s})}
+ // legs thinning away to points, no feet
+ for(const L of rg.legs){limb(L.hip,V3(0,0,0),L.knee.position.clone(),.068,.048);limb(L.knee,V3(0,0,0),L.ank.position.clone(),.048,.028);const g=new THREE.ConeGeometry(.028,.2,10);g.rotateX(Math.PI);g.translate(0,-.1,0);const tip=new THREE.Mesh(g,M);L.ank.add(tag(tip))}
+ // tentacles: a mass from the back and shoulders, curling outward and up; more hanging from the waist, trailing the ground
+ for(let i=0;i<9;i++){const a=(i/8-.5)*2.6,up=.35+Math.random()*.6;tent(rg.root,V3(Math.sin(a)*.12,1.22+Math.random()*.22,-.07),V3(Math.sin(a)*1.1,up,-1),.9+Math.random()*.8,.04+Math.random()*.015,i*2.3+.7)}
+ for(let i=0;i<6;i++){const a=(i/5-.5)*2.2;tent(rg.root,V3(Math.sin(a)*.12,.9,-.04+Math.cos(a)*.02),V3(Math.sin(a)*.6,-1,-.35),.75+Math.random()*.45,.035,i*3.1+1.9)}
+ const F={parts,head,eyes:EY.map(e=>e.gl),show(v){for(const o of parts)o.visible=v},
+  tick(t,dt){for(const E of EY){E.next-=dt;if(E.next<=0&&E.bt<=0){E.bt=.18;E.next=1.5+Math.random()*5}let k=1;if(E.bt>0){E.bt-=dt;k=Math.abs(E.bt/.09-1)}E.b.scale.y=Math.max(.05,k);E.pu.scale.y=.85*Math.max(.05,k);E.gl.visible=k>.3&&E.g.visible;
+    // the pupils twitch, looking around
+    const lx=Math.sin(t*.7+E.look)*.35+Math.sin(t*2.3+E.look*2)*.1,ly=Math.sin(t*.5+E.look*1.3)*.25;E.pu.position.x=lx*E.r;E.pu.position.y=ly*E.r}
+   for(const X of XA){X.g.rotation.x=-.4+Math.sin(t*1.3+X.s)*.35;X.g.rotation.z=X.s*(.25+Math.sin(t*.9)*.15);X.e.rotation.x=-.8+Math.sin(t*1.9+X.s*2)*.5}}};
+ return F}
 // a copy of one of these materials as it looks without the Shadow (for other people built from your model)
 function fix(m,c){if(SHD&&SHOR&&SHOR.has(m)){const v=SHOR.get(m);c.roughness=v[0];c.map=v[1];c.color.setHex(v[2])}if(SHD&&SHC.has(m)){const v=SHC.get(m);c.color.setHex(v[0]);c.roughness=v[1]}if(m===HM.face&&SHD){c.vertexColors=true;c.color.setHex(0xffffff);c.roughness=.55}if(m===HM.shEye)c.visible=false;return c}
 // everything else you wear goes black too (boots' soles, buckles, laces, the knife, the watch): only the outfit's own colours are left to the outfit
