@@ -1341,7 +1341,7 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
  let tpK=0,tpLT=0;const tpP=new T.Vector3(),tpQ=new T.Quaternion(),fpQ=new T.Quaternion(),fpP=new T.Vector3(),tpF=new T.Vector3(),tpL=new T.Vector3();
  function camPost(dt){const n=performance.now();if(dt==null){dt=Math.min(.05,(n-(tpLT||n))/1000)}tpLT=n;const want=(flyOn||(glideDown&&pl.y-gy(pl.x,pl.z)>.5))&&on()&&!cs&&!pl.dead?1:0;tpK+=(want-tpK)*Math.min(1,dt*(want?2.6:3.2));if(want===0&&tpK<.003){tpK=0;return}
   const e=tpK*tpK*(3-2*tpK),cw=Math.cos(wp);tpF.set(-Math.sin(wyaw)*cw,Math.sin(wp),-Math.cos(wyaw)*cw);const rx=Math.cos(wyaw),rz=-Math.sin(wyaw),sp=flyV.length(),dist=4.8+Math.min(2.6,sp*.06);
-  const T0=tpL.set(pl.x,pl.y+1.25,pl.z),P=new T.Vector3().copy(T0).addScaledVector(tpF,-dist);P.x+=rx*.55;P.z+=rz*.55;P.y+=.75;
+  const big=(()=>{try{return PCH.isShadow()}catch(e){return false}})(),T0=tpL.set(pl.x,pl.y+(big?2.3:1.25),pl.z),P=new T.Vector3().copy(T0).addScaledVector(tpF,-(dist+(big?3.2:0)));P.x+=rx*.55;P.z+=rz*.55;P.y+=.75;
   const g=gy(P.x,P.z)+.6;if(P.y<g)P.y=g;if(tpP.lengthSq()===0||e<.05)tpP.copy(P);else tpP.lerp(P,1-Math.exp(-dt*12));
   fpP.copy(cam.position);fpQ.copy(cam.quaternion);cam.position.copy(tpP);cam.lookAt(T0.x+tpF.x*14,T0.y+tpF.y*14+.4,T0.z+tpF.z*14);tpQ.copy(cam.quaternion);
   cam.position.lerpVectors(fpP,tpP,e);cam.quaternion.copy(fpQ).slerp(tpQ,e);if(flyRoll)cam.rotateZ(flyRoll*e*.6)}
@@ -1358,9 +1358,9 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
  // the cutscene: he rises 12 m, his hand reaches out toward you, then the camera cuts behind him as the darkness spreads over everything
  function cineStep(){const c=cs;if(!c)return;const t=c.t,F=new T.Vector3(-Math.sin(c.yaw),0,-Math.cos(c.yaw)),Rt=new T.Vector3(-F.z,0,F.x),up=Math.min(1,t/1.7),e=1-Math.pow(1-up,3);
   pl.x=c.x0;pl.z=c.z0;pl.y=c.y0+12*e+(t>1.7?Math.sin((t-1.7)*2.2)*.07:0);pl.vx=pl.vz=pl.vy=0;wyaw=c.yaw;wp=0;
-  const B=new T.Vector3(pl.x,pl.y+1.3,pl.z);
-  if(t<2.8){cam.position.copy(B).addScaledVector(F,3.1+(1-e)*1.6).addScaledVector(Rt,.35);cam.position.y=B.y-.55+.25*e;cam.lookAt(B.x,B.y+.1,B.z)}
-  else{if(!c.cut){c.cut=true;boom(1.3,3.5);try{TREM=Math.max(TREM,1)}catch(e){}}const u=Math.min(1,(t-2.8)/3);cam.position.copy(B).addScaledVector(F,-(2.4+1.6*u)).addScaledVector(Rt,.6);cam.position.y=B.y+.75+.9*u;
+  const Z=1.8,B=new T.Vector3(pl.x,pl.y+1.3*Z,pl.z);
+  if(t<2.8){cam.position.copy(B).addScaledVector(F,(3.1+(1-e)*1.6)*Z).addScaledVector(Rt,.35*Z);cam.position.y=B.y-.55*Z+.25*e;cam.lookAt(B.x,B.y+.1,B.z)}
+  else{if(!c.cut){c.cut=true;boom(1.3,3.5);try{TREM=Math.max(TREM,1)}catch(e){}}const u=Math.min(1,(t-2.8)/3);cam.position.copy(B).addScaledVector(F,-(2.4+1.6*u)*Z).addScaledVector(Rt,.6*Z);cam.position.y=B.y+(.75+.9*u)*Z;
    const L=B.clone().addScaledVector(F,45);L.y=B.y-7;cam.lookAt(L)}
   cp&&cp.copy&&cp.copy(cam.position)}
  // his pose during the cutscene: legs hanging, the right arm reaching straight out, fingers spread
@@ -6043,7 +6043,7 @@ function update(){
  root.position.y=-lo+cur.hop*Math.abs(Math.sin(ph))+.004*Math.cos(ph*2)*(cur.hip<.05?1:0);root.rotation.x=cur.lean+AGS*.3;
  const down=wp<-.28;arms.forEach(A=>{A.sh.visible=!down});
  try{if(typeof SHP!=='undefined')SHP.pose(arms,legs,root)}catch(e){}
-  SFT.value=performance.now()*.001;applyForm();if(SHD&&FORMP)FORMP.tick(SFT.value,Math.min(.05,(performance.now()-(update.fl||performance.now()))/1000)),update.fl=performance.now();if(SHD&&FORMP){const near=cam.position.distanceTo(headG.getWorldPosition(new THREE.Vector3()))<.6;for(const o of FORMP.head)o.visible=!near;for(const o of FORMP.aura)o.visible=!near}try{QST.heliPose(arms,legs,root)}catch(e){}
+  SFT.value=performance.now()*.001;applyForm();{const k=AGEK(BODY.a),f=SHD?1.8:1;holder.scale.set(BODY.w*k.h*k.w*f,BODY.h*k.h*f,BODY.w*k.h*k.w*f)}if(SHD&&FORMP)FORMP.tick(SFT.value,Math.min(.05,(performance.now()-(update.fl||performance.now()))/1000)),update.fl=performance.now();if(SHD&&FORMP){const near=Math.hypot(cam.position.x-holder.position.x,cam.position.z-holder.position.z)<1.1&&cam.position.y-holder.position.y<4;if(near)FORMP.show(false)}try{QST.heliPose(arms,legs,root)}catch(e){}
  holder.position.set(pl.x+Math.sin(wyaw)*.17,pl.y,pl.z+Math.cos(wyaw)*.17);holder.rotation.y=wyaw+PI;
  // the head is drawn only when the camera is outside it; otherwise it just casts its shadow
  holder.updateMatrixWorld();headG.getWorldPosition(HP);const show=cam.position.distanceTo(HP)>.45;
@@ -8448,7 +8448,7 @@ const SKIN=(function(){
  #ldInfo{padding:10px 2px 0}#ldInfo b{display:block;font:600 17px var(--sans,system-ui);color:#eef3e4}#ldInfo i{display:block;font:13px/1.45 var(--sans,system-ui);font-style:normal;color:#9aa393;margin:4px 0 6px}#ldInfo em{font:600 11px var(--sans,system-ui);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#a8d08a}#ldInfo em.lk{color:#c8b070}
  @media (max-width:700px){.ld-l{flex:1 1 100%;position:static}#ldPrev{width:100%;height:300px}}`;document.head.appendChild(css);
  // other players' avatars wear their outfit
- const SHM={},SHAV=new Set();function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=(bd.length===2||bd.length===3)&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1},ag=bd.length===3&&isFinite(bd[2])?clampA(bd[2]):30,ak=AGEK(ag);a.cl.scale.set(bb.w*ak.h*ak.w,bb.h*ak.h,bb.w*ak.h*ak.w);if(a.pch&&a.headG){a.headG.scale.setScalar(ak.hd);a.headG.rotation.x=ak.st*.9;a.ageSt=ak.st;if(a.ageA!==ag&&a.sparts){a.ageA=ag;const SM=PCH.mats();if(!a.hairM){const P=a.sparts.find(q=>q.src===SM.hair);if(P){a.hairM=P.m0.clone();P.m0=a.hairM;if(!a.shOn)P.o.material=a.hairM}}if(a.hairM)a.hairM.color.setHex(SM.hair0).lerp(SM.grey,ak.g)}}id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});
+ const SHM={},SHAV=new Set();function paintAv(a,id,AVM){const pp=String(id).split('|'),bd=(pp[1]||'').split(',').map(Number),bb=(bd.length===2||bd.length===3)&&bd.every(isFinite)?clampB({h:bd[0],w:bd[1]}):{h:1,w:1},ag=bd.length===3&&isFinite(bd[2])?clampA(bd[2]):30,ak=AGEK(ag);a.cl.scale.set(bb.w*ak.h*ak.w,bb.h*ak.h,bb.w*ak.h*ak.w);if(a.pch&&a.headG){a.headG.scale.setScalar(ak.hd);a.headG.rotation.x=ak.st*.9;a.ageSt=ak.st;if(a.ageA!==ag&&a.sparts){a.ageA=ag;const SM=PCH.mats();if(!a.hairM){const P=a.sparts.find(q=>q.src===SM.hair);if(P){a.hairM=P.m0.clone();P.m0=a.hairM;if(!a.shOn)P.o.material=a.hairM}}if(a.hairM)a.hairM.color.setHex(SM.hair0).lerp(SM.grey,ak.g)}}id=pp[0];const q=String(id).split(','),s=look(q.length===3?{top:q[0],legs:q[1],hat:q[2]}:{top:q[0],legs:q[0],hat:q[0]});if(s&&s.sh)a.cl.scale.multiplyScalar(1.8);
   if(a.pch&&a.sparts&&a.shOn!==!!s.sh){a.shOn=!!s.sh;const SM=PCH.mats();if(!SHM.b){SHM.b=new T.MeshStandardMaterial({color:0x000000,roughness:1});SHM.e=new T.MeshBasicMaterial({color:0xf4f4f0});try{PCH.rimPatch(SHM.b,{value:1,isRimU:true})}catch(e){}}
     try{if(a.shOn&&!a.form)a.form=PCH.buildForm({root:a.root,arms:a.arms,legs:a.legs,headG:a.headG});if(a.form){a.form.show(a.shOn);for(const P of a.sparts)P.o.visible=!a.shOn}if(a.eyeG)a.eyeG.forEach(g=>g.visible=false)}catch(e){console.warn(e)}
     try{if(a.shOn)SHAV.add(a);else SHAV.delete(a);if(a.eyeG)a.eyeG.forEach(g=>g.visible=a.shOn);else if(a.shOn){a.eyeG=[];for(const P of a.sparts)if(P.src===SM.shEye){const g=P.o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2,hw=(bb.max.x-bb.min.x)/2;for(const sx of[-1,1]){const sp=new T.Sprite(new T.SpriteMaterial({map:PCH.eyeGlowT(),color:0xe9e2ff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));sp.position.set(cx+sx*hw*.75,cy,cz);sp.scale.setScalar(.085);P.o.add(sp);a.eyeG.push(sp)}}}}catch(e){}
