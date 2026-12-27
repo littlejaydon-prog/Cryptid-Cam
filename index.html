@@ -1374,6 +1374,17 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
    for(const A of arms){A.sh.visible=true;A.sh.rotation.x=.55*h-.15*(1-h)+.05*Math.sin(tt*1.3+A.s);A.sh.rotation.z=A.s*(.18+.25*(1-h));A.el.rotation.x=-.25-.2*(1-h)}}
   if(grasp&&grasp.T-grasp.t>.2){for(const A of arms)if(A.s>0){A.sh.visible=true;A.sh.rotation.x=-1.52+.04*Math.sin(tt*9);A.sh.rotation.z=.1;A.el.rotation.x=-.05}}
   if(dispT>0){const k=1-dispT/.55,e=k<.25?k/.25:1-(k-.25)/.75*.35;for(const A of arms){A.sh.visible=true;A.sh.rotation.x=-1.55*e;A.sh.rotation.z=A.s*(.25-.2*e);A.el.rotation.x=-.05}if(!flyOn)root.rotation.x=.12*e}}
+ let ping=null,pingL=null,pingA=null,pingT=0;const ringT=()=>tex('pingring',g=>{g.strokeStyle='rgba(200,170,255,1)';g.lineWidth=7;g.shadowColor='rgba(160,110,255,1)';g.shadowBlur=14;g.beginPath();g.arc(64,64,52,0,7);g.stroke()});
+ function pingTick(c,n,dt){if(!ping){ping=[0,1].map(()=>{const m=sprite(ringT(),true);m.material.depthTest=false;m.renderOrder=998;m.visible=false;return m});
+   pingL=document.createElement('div');pingL.style.cssText='position:fixed;z-index:31;pointer-events:none;transform:translate(-50%,0);font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.14em;color:#e6dcff;text-shadow:0 0 6px #6a3cff,0 1px 2px #000;text-align:center;display:none';document.body.appendChild(pingL);
+   pingA=document.createElement('div');pingA.style.cssText='position:fixed;z-index:31;pointer-events:none;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #b896ff;filter:drop-shadow(0 0 6px #7a4cff);display:none';document.body.appendChild(pingA)}
+  if(!c){for(const m of ping)m.visible=false;pingL.style.display=pingA.style.display='none';return}
+  const d=Math.hypot(c.x-pl.x,c.z-pl.z),base=Math.max(1.8,d*.06);pingT+=dt;
+  ping.forEach((m,i)=>{const u=((pingT/1.5)+i*.5)%1;m.visible=true;m.position.set(c.x,c.y+1.2,c.z);const k=base*(.6+u*3.2);m.scale.set(k,k,k);m.material.opacity=(1-u)*(1-u)*.95});
+  if(Math.floor(pingT/1.5)!==pingTick.last){pingTick.last=Math.floor(pingT/1.5);try{if(AC){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(1320,t);o.frequency.exponentialRampToValueAtTime(980,t+.35);const v=.09*Math.max(.35,1-d/250);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.95)}}catch(e){}}
+  const v=V.set(c.x,c.y+3.2,c.z).project(cam),W=innerWidth,H=innerHeight,on2=v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.9;let nm='CREATURE';try{nm=String(HUNT.name?HUNT.name():'creature').toUpperCase()}catch(e){}
+  if(on2){pingA.style.display='none';pingL.style.display='block';pingL.style.left=((v.x+1)/2*W)+'px';pingL.style.top=((1-v.y)/2*H+14)+'px';pingL.innerHTML=nm+'<br><span style="opacity:.75;letter-spacing:.06em">'+Math.round(d)+' m</span>'}
+  else{pingL.style.display='none';pingA.style.display='block';let x=v.x,y=v.y;if(v.z>1){x=-x;y=-y}const a=Math.atan2(y,x),r=.86,ex=Math.cos(a),ey=Math.sin(a),sc=r/Math.max(Math.abs(ex),Math.abs(ey));const px=(ex*sc+1)/2*W,py=(1-ey*sc)/2*H;pingA.style.left=(px-11)+'px';pingA.style.top=(py-10)+'px';pingA.style.transform='rotate('+(90-a*180/PI)+'deg)';pingA.title=Math.round(d)+' m'}}
  // the creature's brain runs while it believes you are standing where your shadow is, and in the Eclipse its time runs slow
  const realNow=performance.now.bind(performance);let pat=null;
  function swap(inn){if(inn){if(veil>0&&dec&&!swp){const u=dec.userData;swp=[pl.x,pl.y,pl.z,pl.vx,pl.vz];pl.x=u.x;pl.y=u.y;pl.z=u.z;pl.vx=pl.vz=0}if(off>0&&!pat){pat={own:Object.prototype.hasOwnProperty.call(performance,'now')?performance.now:null};performance.now=()=>realNow()-off}}
@@ -1405,13 +1416,13 @@ const SHP=(()=>{let cs=null,glideDown=false,bars=null,dash=0,dx=0,dz=0,veil=0,de
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue}p.m.visible=true;const u=p.t/p.life;p.m.position.y+=p.vy*dt;if(p.vx){p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;p.vx*=1-dt*1.6;p.vz*=1-dt*1.6}const k=p.k*(1+u*1.4);p.m.scale.set(k,k,k);p.m.material.opacity=.85*(1-u);if(u>=1){S.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
   // in the Eclipse you see the creature through anything; the sun or moon is a black disc with a violet ring
   if(!mark){mark=sprite(eyeT(),false);mark.material.depthTest=false;mark.renderOrder=999;disc=sprite(discT(),false);disc.material.fog=false;disc.material.depthWrite=false}
-  const c=ecl>0?cpos():null;mark.visible=!!c;if(c){const d=Math.hypot(c.x-pl.x,c.z-pl.z),k=Math.max(1.6,d*.05);mark.position.set(c.x,c.y+3.2,c.z);mark.scale.set(k,k,k);mark.material.opacity=.6+.4*Math.sin(n*.006)}
+  const c=ecl>0&&!cs?cpos():null;mark.visible=!!c;pingTick(c,n,dt);if(c){const d=Math.hypot(c.x-pl.x,c.z-pl.z),k=Math.max(1.6,d*.05);mark.position.set(c.x,c.y+3.2,c.z);mark.scale.set(k,k,k);mark.material.opacity=.6+.4*Math.sin(n*.006)}
   disc.visible=eK>.02;if(disc.visible){const L=moonD.y>-.05?moonD:sunD;disc.position.copy(cam.position).addScaledVector(L.y>0?L:new T.Vector3(0,1,0).lerp(L,.3).normalize(),150);disc.scale.setScalar(46);FLATR.moon(disc.position);disc.material.opacity=Math.min(1,eK*1.2)}
   if(ecl>0&&Math.random()<dt*25){const a=Math.random()*PI*2,r=3+Math.random()*18;puff(pl.x+Math.cos(a)*r,pl.y+3+Math.random()*4,pl.z+Math.sin(a)*r,1,.9)}
   const sh=on()&&!cs;ui();hud.style.display=sh?'flex':'none';
   if(sh)hud.innerHTML=pill('I',ecl>0?'ECLIPSE · I to release':'ECLIPSE',cd.ecl,ecl>0,true)+pill('6','Grab',cd.grasp,!!grasp)+pill('7','Disperse',cd.disp,dispT>0)+pill('8',flyOn?'Fly · 8 to land':'Fly',0,flyOn);
   fx.style.opacity=veil>0?1:ecl>0?.55:0}
- return{_cs:()=>cs,_ek:v=>{eK=v},flying:()=>flyOn,flyStep,camPost,tp:()=>tpK,tick,swap,cine:()=>!!cs,cineStep,pose,veiled:()=>veil>0||!!cs,hitDecoy:()=>{if(cs)return true;if(veil>0&&swp){endVeil(true);return true}return false},sight:()=>on(),on,ecl:()=>eK,eclipsing:()=>ecl>0,_t:{step,vanish,bolt,grab,night,eclipse,disperse,toggleFly8,cd,cpos:()=>cpos(),shd}}})();
+ return{_cs:()=>cs,_ek:v=>{eK=v},vision:()=>ecl>0?eK:0,flying:()=>flyOn,flyStep,camPost,tp:()=>tpK,tick,swap,cine:()=>!!cs,cineStep,pose,veiled:()=>veil>0||!!cs,hitDecoy:()=>{if(cs)return true;if(veil>0&&swp){endVeil(true);return true}return false},sight:()=>on(),on,ecl:()=>eK,eclipsing:()=>ecl>0,_t:{step,vanish,bolt,grab,night,eclipse,disperse,toggleFly8,cd,cpos:()=>cpos(),shd}}})();
 function stepPlayer(){if(pl.dead&&MP.spectating()){MP.specCam();return}if(SH.carrying()){SH.camUpdate();return}if(CRY.busy()){CRY.camUpdate();return}if(GOB.busy()){GOB.camUpdate();return}if(XM.busy()){XM.camUpdate();return}if(ANG.busy()){ANG.camUpdate();return}if(SKW.busy()){SKW.camUpdate();return}if(CR2.busy()){CR2.camUpdate();return}if(MAN&&MAN.busy()){MAN.camUpdate();lt=performance.now();return}if(PKL.driving()){PKL.drive();lt=performance.now();return}if(SHP.cine()){SHP.cineStep();lt=performance.now();return}if(QST.heliBusy()){QST.heliStep();lt=performance.now();return}if(BOATR.on()){BOATR.step();lt=performance.now();return}const n=performance.now(),dt=Math.min(.05,(n-lt)/1000);lt=n;const k=keys,t=n*.001;
 if(pl.dead&&pl.down){crawl(dt);return}
 if(pl.dead){pl.deathT+=dt;const e=Math.min(1,pl.deathT*1.8),tx=(KAT?KAT[0]:SH.eaten()?SH.x():bf.x)-pl.x,tz=(KAT?KAT[1]:SH.eaten()?SH.z():bf.z)-pl.z,hd=Math.max(.5,Math.hypot(tx,tz)),ay=Math.atan2(-tx,-tz);let dy=ay-wyaw;while(dy>PI)dy-=2*PI;while(dy<-PI)dy+=2*PI;wyaw+=dy*Math.min(1,dt*5);wp+=(Math.atan2(2.2-(pl.y+.35),hd)-wp)*Math.min(1,dt*3);
@@ -1629,8 +1640,8 @@ const fl2=new T.SpotLight(0xfff2d8,0,55,.45,.6,1.3);fl2.position.set(.12,-.1,0);
 // wave back in and the world returns. Anything that moves (players, creatures, effects) is left alone.
 const FLATR=(()=>{const seen=new Map();let armed=true,prep=0,ph='off',t=0,t0=0,lastK=0,Rin=0;const RMAX=2700,TOUT=6.5,MD=new T.Vector3(0,.4,-1).normalize(),PZ={value:new T.Vector4(0,0,0,0)};
   // the black ground left behind (only inside the wave)
-  const pm=new T.ShaderMaterial({fog:false,uniforms:{P:PZ},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-   fragmentShader:'uniform vec4 P;varying vec3 vW;void main(){if(distance(vW.xz,P.xy)>P.z)discard;gl_FragColor=vec4(0.,0.,0.,1.);}'});
+  const pm=new T.ShaderMaterial({fog:false,uniforms:{P:PZ,vis:{value:0},tm:{value:0}},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:'uniform vec4 P;uniform float vis;uniform float tm;varying vec3 vW;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}void main(){if(distance(vW.xz,P.xy)>P.z)discard;vec3 c=vec3(0.);if(vis>0.){float d=length(vW.xz-cameraPosition.xz),fade=exp(-d*.012);float m=ns(vW.xz*.18)*.6+ns(vW.xz*.9+tm*.03)*.4;float rp=pow(ns(vW.xz*.05-vec2(tm*.02,0.)),3.);c=(vec3(.058,.05,.088)*(.45+.55*m)+vec3(.09,.05,.16)*rp)*fade*vis;}gl_FragColor=vec4(c,1.);}'});
   const plain=new T.Mesh(new T.PlaneGeometry(8000,8000).rotateX(-Math.PI/2),pm);plain.frustumCulled=false;plain.visible=false;plain.userData.flatKeep=1;S.add(plain);
   // the wave itself: a wall of black smoke with a faint violet-red edge where it touches the ground
   const wm=new T.ShaderMaterial({fog:false,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{tm:{value:0},a:{value:1}},
@@ -1663,7 +1674,7 @@ const FLATR=(()=>{const seen=new Map();let armed=true,prep=0,ph='off',t=0,t0=0,l
     if(ph==='out'){t+=dt;const u=Math.min(1,t/TOUT);PULSE.z=Math.max(.5,RMAX*Math.pow(u,1.7));if(u>=1)ph='done'}
     else if(ph==='done')PULSE.z=RMAX;
     else if(ph==='in'){PULSE.z=Rin*FLATK*FLATK;if(FLATK<=.001||PULSE.z<.5)ph='off'}
-    PULSE.w=ph==='off'?0:1;PZ.value.set(PULSE.x,PULSE.y,PULSE.z,PULSE.w);
+    PULSE.w=ph==='off'?0:1;PZ.value.set(PULSE.x,PULSE.y,PULSE.z,PULSE.w);try{pm.uniforms.vis.value=SHP.vision();pm.uniforms.tm.value=n*.001}catch(e){}
     plain.visible=PULSE.w>0;wall.visible=(ph==='out'||ph==='in')&&PULSE.z>1;if(!PULSE.w)return;
     plain.position.set(cam.position.x,FLATH-.03,cam.position.z);
     wall.position.set(PULSE.x,FLATH-40,PULSE.y);wall.scale.set(PULSE.z,Math.min(420,40+PULSE.z*.9),PULSE.z);wm.uniforms.tm.value=n*.001;wm.uniforms.a.value=ph==='out'?Math.min(1,(1-Math.min(1,t/TOUT))*4):1;
@@ -1693,7 +1704,8 @@ glM.emissiveIntensity=1.2+1.6*nightF;lamp.intensity=1.2+2.2*nightF;iris.emissive
 wm.uniforms.sun.value.copy(e>0?sunD:moonD);wm.uniforms.skyC.value.set(hor[0]*.9+zen[0]*.1,hor[1]*.9+zen[1]*.1,hor[2]*.9+zen[2]*.1);wm.uniforms.lum.value=.3+.7*cl01(e/12+.4);
 hemi.intensity*=1-.95*insF;fl.intensity*=1-.95*insF;rim.intensity*=1-.95*insF;key.intensity*=1-.55*insF;
 {const k=typeof SHP!=='undefined'?SHP.ecl():0;if(k>.001){const z=skyM.uniforms.zen.value,h=skyM.uniforms.hor.value,cc=skyM.uniforms.cloudC.value;z.multiplyScalar(1-k);h.multiplyScalar(1-k);cc.multiplyScalar(1-k);S.fog.color.multiplyScalar(1-k);S.background.copy(S.fog.color);S.fog.density+=.05*k;
- key.intensity*=1-k;rim.intensity*=1-k;fl.intensity*=1-k;hemi.intensity*=1-.985*k;hemi.color.lerp(CE.setRGB(.45,.3,.9),k);glow.material.opacity*=1-k;wm.uniforms.lum.value*=1-k;R.toneMappingExposure*=1-.35*k}}const h=Math.floor(vgt),m=Math.floor((vgt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
+ key.intensity*=1-k;rim.intensity*=1-k;fl.intensity*=1-k;hemi.intensity*=1-.985*k;hemi.color.lerp(CE.setRGB(.45,.3,.9),k);glow.material.opacity*=1-k;wm.uniforms.lum.value*=1-k;R.toneMappingExposure*=1-.35*k;
+  const vk=SHP.vision();if(vk>.001){hemi.intensity=Math.max(hemi.intensity,1.15*vk);hemi.color.setRGB(.72,.68,.9);if(hemi.groundColor)hemi.groundColor.setRGB(.16,.13,.24);key.intensity=Math.max(key.intensity,.35*vk);key.color.setRGB(.78,.74,1);S.fog.density=Math.max(.0025,S.fog.density-.05*k*vk-.012*vk);S.fog.color.setRGB(.012,.01,.022);S.background.copy(S.fog.color);R.toneMappingExposure=Math.max(R.toneMappingExposure,.85*vk)}}}const h=Math.floor(vgt),m=Math.floor((vgt-h)*60);$('clock').textContent=((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+(agg>=.4?'  🌙':'  ☀');
 if(!toldDusk&&e<3){toldDusk=true;toast('🌇 The sun is going down. Bigfoot keeps away from you by day, but not by night.')}
 if(!toldNight&&agg>=.4){toldNight=true;toast('🌙 Night has fallen. Something is hunting you.')}}
 // ---- inventory, hotbar, items, gun, map
