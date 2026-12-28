@@ -625,20 +625,84 @@ for(let i=0;i<26;i++){const a=r()*6.283,rd=ISR*(.8+r()*.45),x=LK[0]+Math.cos(a)*
 g.position.set(Px,.15,Pz);g.rotation.y=Math.atan2(-Math.cos(aD),-Math.sin(aD));S.add(g);DOCK={x:Px,z:Pz,c:Math.cos(g.rotation.y),s:Math.sin(g.rotation.y),y:.19,L:15};
 for(let i=0;i<50;i++){const b=new T.Mesh(new T.BoxGeometry(1.6,.07,.22),wood);b.position.set(0,0,i*.3+.1);b.castShadow=b.receiveShadow=true;g.add(b)}
 for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2.6,6),wood);p.position.set(sd,-.9,i*1.4);g.add(p)}
- // two old wooden rowboats tied up alongside, bobbing on the water
- const mkBoat=(paint,len)=>{const B=new T.Group(),HL=len/2,NU=22,NV=8,P=[],I=[];
-   const wid=z=>{const u=(z+HL)/len;return .62*Math.pow(Math.sin(Math.min(1,u*1.08)*PI*.5+(u>.5?0:0)),.55)*(u<.92?1:Math.max(0,(1-u)/.08))*(u>.06?1:.55+u*7.5)},dep=.42;
-   for(let i=0;i<=NU;i++){const z=-HL+len*i/NU,w=Math.max(.04,wid(z)),sh=.08*Math.pow((z+HL)/len,4);for(let j=0;j<=NV;j++){const a=PI*j/NV;P.push(-Math.cos(a)*w,-Math.sin(a)*dep*(.85+.15*Math.cos((z/HL)*PI*.5))+sh,z)}}
-   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+NV+1;I.push(a,b,a+1,a+1,b,b+1)}
-   const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(P,3));hg.setIndex(I);hg.computeVertexNormals();
-   const outer=new T.Mesh(hg,new T.MeshStandardMaterial({color:paint,roughness:.85,side:T.FrontSide}));const inner=new T.Mesh(hg,new T.MeshStandardMaterial({map:bT,color:0x9a7a58,roughness:.95,side:T.BackSide}));outer.castShadow=true;B.add(outer,inner);
-   const rim=new T.MeshStandardMaterial({map:bT,color:0x6a4a30,roughness:.8});for(const sd of[-1,1]){const pts=[];for(let i=0;i<=NU;i++){const z=-HL+len*i/NU;pts.push(new T.Vector3(sd*Math.max(.04,wid(z)),.0+.08*Math.pow((z+HL)/len,4),z))}B.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,.03,6),rim))}
-   // floorboards (they also keep the lake from showing inside the hull), two thwarts, a pair of oars and a coil of rope
-   const fl=new T.Mesh(new T.BoxGeometry(.62,.03,len*.78),new T.MeshStandardMaterial({map:bT,color:0x8a6a48,roughness:.95}));fl.position.set(0,-.22,0);B.add(fl);
-   for(const z of[-len*.18,len*.16]){const t=new T.Mesh(new T.BoxGeometry(Math.max(.1,wid(z)*2-.04),.04,.26),rim);t.position.set(0,-.06,z);B.add(t)}
+ // two old aluminium runabouts tied up alongside, bobbing on the water: flat sides with a hard chine and a shallow V bottom, a covered
+ // bow deck, a curved windscreen with a little dashboard and wheel, worn plank benches, stern lockers either side of the outboard,
+ // and paint that has gone chalky and is rusting through at every edge, seam and scrape
+ const boatPaint=(base,seed,reg)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const g=c.getContext('2d');let s=seed;const R=()=>(s=s*16807%2147483647)/2147483647;
+  const col=new T.Color(base),hx=(r,gg,b,a)=>`rgba(${r|0},${gg|0},${b|0},${a})`;g.fillStyle='#'+col.getHexString();g.fillRect(0,0,1024,256);
+  // chalky, uneven paint
+  for(let i=0;i<500;i++){const v=(R()-.5)*30;g.fillStyle=hx(col.r*255+v,col.g*255+v,col.b*255+v,.25);g.beginPath();g.ellipse(R()*1024,R()*256,6+R()*40,3+R()*16,R()*3,0,7);g.fill()}
+  // rust: blooms with an orange halo and a dark core, along the top edge, the bottom edge and at random scrapes
+  const rust=(x,y,rr)=>{for(let k=0;k<10;k++){const a=R()*6.28,d=R()*rr,x1=x+Math.cos(a)*d,y1=y+Math.sin(a)*d*.6,r1=rr*(.2+R()*.5);
+    const gr=g.createRadialGradient(x1,y1,0,x1,y1,r1);gr.addColorStop(0,hx(92,44,22,.85));gr.addColorStop(.55,hx(150,74,34,.6));gr.addColorStop(1,hx(170,96,52,0));g.fillStyle=gr;g.beginPath();g.arc(x1,y1,r1,0,7);g.fill()}
+   for(let k=0;k<12;k++){g.fillStyle=hx(70,32,16,.6);g.fillRect(x+(R()-.5)*rr*1.4,y+(R()-.5)*rr*.8,1+R()*3,1+R()*3)}};
+  for(let i=0;i<46;i++)rust(R()*1024,4+R()*16,8+R()*20);for(let i=0;i<40;i++)rust(R()*1024,236+R()*18,8+R()*24);for(let i=0;i<26;i++)rust(R()*1024,30+R()*190,5+R()*16);
+  // rust streaks running down from the gunwale
+  for(let i=0;i<70;i++){const x=R()*1024,L=20+R()*110,gr=g.createLinearGradient(0,10,0,10+L);gr.addColorStop(0,hx(130,62,30,.5));gr.addColorStop(1,hx(130,62,30,0));g.fillStyle=gr;g.fillRect(x,10,1.5+R()*3,L)}
+  // grime toward the waterline, scrapes and dents
+  {const gr=g.createLinearGradient(0,150,0,256);gr.addColorStop(0,hx(40,44,38,0));gr.addColorStop(1,hx(40,44,38,.45));g.fillStyle=gr;g.fillRect(0,150,1024,106)}
+  for(let i=0;i<60;i++){const x=R()*1024,y=40+R()*180;g.strokeStyle=hx(200,205,205,.35);g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+20+R()*60,y+(R()-.5)*8);g.stroke()}
+  // the registration number, stencilled and half worn away, up near the bow on both sides
+  if(reg){g.font='bold 54px Arial, sans-serif';g.textBaseline='middle';for(const x of[760]){g.fillStyle=hx(236,236,228,.82);g.fillText(reg,x,95);g.globalCompositeOperation='destination-out';for(let k=0;k<160;k++){g.fillStyle=`rgba(0,0,0,${.3+R()*.5})`;g.fillRect(x+R()*240,70+R()*50,2+R()*7,2+R()*5)}g.globalCompositeOperation='source-over'}
+   for(let k=0;k<8;k++)rust(760+R()*230,70+R()*50,6+R()*10)}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+ const plankT=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let s=77;const R=()=>(s=s*16807%2147483647)/2147483647;
+  g.fillStyle='#6a3a24';g.fillRect(0,0,512,128);for(let i=0;i<260;i++){const y=R()*128,v=R();g.strokeStyle=`rgba(${v<.5?40:150},${v<.5?20:90},${v<.5?12:60},.35)`;g.lineWidth=1+R()*2;g.beginPath();g.moveTo(0,y);for(let x=0;x<=512;x+=32)g.lineTo(x,y+Math.sin(x*.02+i)*2);g.stroke()}
+  for(let i=0;i<30;i++){g.fillStyle='rgba(170,140,110,.25)';g.fillRect(R()*512,R()*128,20+R()*90,2+R()*6)}g.fillStyle='rgba(25,12,6,.7)';g.fillRect(0,62,512,4);
+  for(const x of[18,494])for(const y of[30,96]){g.fillStyle='#3a3836';g.beginPath();g.arc(x,y,4,0,7);g.fill()}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t})();
+ const deckT=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');let s=31;const R=()=>(s=s*16807%2147483647)/2147483647;
+  g.fillStyle='#7d8284';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=8)for(let x=(y/8%2)*8;x<256;x+=16){g.fillStyle='rgba(200,205,205,.35)';g.fillRect(x,y,7,2);g.fillStyle='rgba(30,30,30,.3)';g.fillRect(x,y+2,7,1)}
+  for(let i=0;i<40;i++){const x=R()*256,y=R()*256,r=4+R()*18,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(110,55,25,.7)');gr.addColorStop(1,'rgba(140,80,40,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,4);return t})();
+ const mkBoat=(paint,len,seed,reg)=>{const B=new T.Group(),HL=len/2;
+   const BW=.74,GY=.06,CY=-.3,KY=-.42,NU=30;
+   const wid=u=>{const b=u<.56?1:Math.pow(Math.cos((u-.56)/.44*PI*.5),.75);return Math.max(.015,BW*b)};
+   const sheer=u=>GY+.14*Math.pow(Math.max(0,(u-.5)/.5),2),keel=u=>KY+.36*Math.pow(Math.max(0,(u-.68)/.32),2.2),chine=u=>Math.min(sheer(u)-.05,CY+.3*Math.pow(Math.max(0,(u-.72)/.28),2));
+   const ring=i=>{const u=i/NU,z=-HL+len*u,w=wid(u);return{u,z,w,gy:sheer(u),cy:chine(u),ky:keel(u),cw:w*.9}};
+   const RG=[];for(let i=0;i<=NU;i++)RG.push(ring(i));
+   const pm=new T.MeshStandardMaterial({map:boatPaint(paint,seed,reg),color:0xb8b8b8,roughness:.82,metalness:.15,side:T.FrontSide});
+   const pin=new T.MeshStandardMaterial({map:boatPaint(new T.Color(paint).multiplyScalar(1.08).getHex(),seed+5,null),roughness:.85,metalness:.2,side:T.BackSide});
+   // a strip of quads from two edges along the length; u runs along the boat, v across the strip
+   const strip=(A,Bf,flip,mat,v0,v1)=>{const P=[],U=[],I=[];for(let i=0;i<=NU;i++){const r=RG[i],a=A(r),b=Bf(r);P.push(...a,...b);U.push(r.u,v0,r.u,v1)}
+    for(let i=0;i<NU;i++){const a=i*2,b=a+2;flip?I.push(a,a+1,b,b,a+1,b+1):I.push(a,b,a+1,a+1,b,b+1)}
+    const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(P,3));gg.setAttribute('uv',new T.Float32BufferAttribute(U,2));gg.setIndex(I);gg.computeVertexNormals();return gg};
+   for(const sd of[-1,1]){const fl=sd>0;
+    const side=strip(r=>[sd*r.w,r.gy,r.z],r=>[sd*r.cw,r.cy,r.z],fl,pm,0,.74),bot=strip(r=>[sd*r.cw,r.cy,r.z],r=>[0,r.ky,r.z],fl,pm,.74,1);
+    for(const gg of[side,bot]){const o=new T.Mesh(gg,pm);o.castShadow=true;o.receiveShadow=true;B.add(o);B.add(new T.Mesh(gg,pin))}
+    // rub rail just under the gunwale
+    const rr=[];for(const r of RG)rr.push(new T.Vector3(sd*(r.w+.012),r.gy-.035,r.z));B.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rr),48,.018,5),new T.MeshStandardMaterial({color:0x2c2a28,roughness:.6,metalness:.4})))}
+   // transom: the flat stern panel
+   {const r=RG[0],sh=new T.Shape();sh.moveTo(-r.w,r.gy);sh.lineTo(r.w,r.gy);sh.lineTo(r.cw,r.cy);sh.lineTo(0,r.ky);sh.lineTo(-r.cw,r.cy);sh.closePath();const tg=new T.ShapeGeometry(sh);const tm=new T.Mesh(tg,new T.MeshStandardMaterial({map:pm.map,roughness:.8,metalness:.25,side:T.DoubleSide}));tm.position.z=-HL;B.add(tm)}
+   // gunwale caps and the covered bow deck (slightly crowned)
+   {const P=[],U=[],I=[],i0=Math.round(NU*.6);let n=0;for(let i=i0;i<=NU;i++){const r=RG[i];for(let j=0;j<=4;j++){const x=-r.w+2*r.w*j/4;P.push(x,r.gy+.035*Math.cos((j/4-.5)*PI),r.z);U.push(j/4,r.u)}}
+    for(let i=0;i<NU-i0;i++)for(let j=0;j<4;j++){const a=i*5+j,b=a+5;I.push(a,a+1,b,a+1,b+1,b)}
+    const dg=new T.BufferGeometry();dg.setAttribute('position',new T.Float32BufferAttribute(P,3));dg.setAttribute('uv',new T.Float32BufferAttribute(U,2));dg.setIndex(I);dg.computeVertexNormals();
+    const dk=new T.Mesh(dg,new T.MeshStandardMaterial({map:pm.map,roughness:.8,metalness:.25,side:T.DoubleSide}));dk.castShadow=true;B.add(dk)
+    for(const sd of[-1,1]){const P2=[],I2=[];for(let i=0;i<=i0;i++){const r=RG[i];P2.push(sd*r.w,r.gy+.005,r.z,sd*(r.w-.09),r.gy+.005,r.z)}for(let i=0;i<i0;i++){const a=i*2;I2.push(a,a+2,a+1,a+1,a+2,a+3)}
+     const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(P2,3));cg.setIndex(I2);cg.computeVertexNormals();B.add(new T.Mesh(cg,new T.MeshStandardMaterial({color:new T.Color(paint).multiplyScalar(.85),roughness:.7,metalness:.3,side:T.DoubleSide})))}}
+   // floor: worn checker plate
+   {const fl=new T.Mesh(new T.BoxGeometry(BW*1.7,.025,len*.58),new T.MeshStandardMaterial({map:deckT,roughness:.6,metalness:.55}));fl.position.set(0,-.27,-len*.06);fl.receiveShadow=true;B.add(fl)}
+   const pmS=new T.MeshStandardMaterial({map:pm.map,roughness:.8,metalness:.25}),wd=new T.MeshStandardMaterial({map:plankT,roughness:.85});
+   // bench seats: two planks on a painted box, across the middle and just behind the windscreen
+   for(const zz of[-len*.04,len*.2]){const w=BW*1.92;const bx=new T.Mesh(new T.BoxGeometry(w,.22,.36),pmS);bx.position.set(0,-.15,zz);B.add(bx);
+    const tp=new T.Mesh(new T.BoxGeometry(w+.02,.035,.4),wd);tp.position.set(0,-.025,zz);tp.castShadow=true;B.add(tp)}
+   // stern lockers either side of the outboard well, each with a plank lid
+   for(const sd of[-1,1]){const bx=new T.Mesh(new T.BoxGeometry(.42,.3,.5),pmS);bx.position.set(sd*.47,-.11,-HL+.27);B.add(bx);const lid=new T.Mesh(new T.BoxGeometry(.44,.03,.52),wd);lid.position.set(sd*.47,.05,-HL+.27);B.add(lid);
+    const hd=new T.Mesh(new T.BoxGeometry(.08,.02,.02),new T.MeshStandardMaterial({color:0x2a2826,metalness:.6,roughness:.5}));hd.position.set(sd*.47,.075,-HL+.08);B.add(hd)}
+   // windscreen: a curved sheet of scratched, yellowed acrylic in a thin frame, with a dashboard and a wheel behind it on the right
+   {const zw=-HL+len*.6,r0=RG[Math.round(NU*.6)],hw=r0.w-.05,ws=new T.Mesh(new T.CylinderGeometry(hw,hw,.36,24,1,true,-PI*.5,PI),new T.MeshStandardMaterial({color:0xcfd8d2,transparent:true,opacity:.28,roughness:.15,metalness:.1,side:T.DoubleSide,depthWrite:false}));
+    ws.scale.set(1,1,.45);ws.rotation.x=-.25;ws.position.set(0,r0.gy+.2,zw+.02);ws.renderOrder=2;B.add(ws);
+    const fm=new T.MeshStandardMaterial({color:0x3a3a38,metalness:.6,roughness:.4}),arc=[];for(let k=0;k<=16;k++){const a=-PI*.5+PI*k/16;arc.push(new T.Vector3(Math.sin(a)*hw,.36*Math.cos(.25),Math.cos(a)*hw*.45-.36*Math.sin(.25)*.0))}
+    const top=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(arc),24,.012,5),fm);top.position.set(0,r0.gy+.2-.18,zw+.02);top.rotation.x=-.25;B.add(top);
+    const dash=new T.Mesh(new T.BoxGeometry(hw*1.9,.2,.2),pmS);dash.position.set(0,r0.gy-.04,zw-.12);B.add(dash);
+    const wh=new T.Group(),wm=new T.MeshStandardMaterial({color:0x1c1c1c,roughness:.6});const rim=new T.Mesh(new T.TorusGeometry(.13,.012,6,22),wm);wh.add(rim);for(let k=0;k<3;k++){const sp=new T.Mesh(new T.BoxGeometry(.012,.13,.01),wm);sp.position.y=.065;const h=new T.Group();h.rotation.z=k*PI*2/3;h.add(sp);wh.add(h)}
+    wh.position.set(.32,r0.gy+.1,zw-.24);wh.rotation.x=-.9;B.add(wh);
+    const gauge=new T.Mesh(new T.CylinderGeometry(.03,.03,.02,14),new T.MeshStandardMaterial({color:0xe8e0c8,roughness:.4}));gauge.rotation.x=PI/2-.6;gauge.position.set(-.1,r0.gy+.06,zw-.2);B.add(gauge)}
+   // bow cleat and a towing eye
+   {const cm2=new T.MeshStandardMaterial({color:0x8d9399,metalness:.8,roughness:.35});const cl=new T.Mesh(new T.BoxGeometry(.18,.03,.04),cm2);cl.position.set(0,RG[NU-3].gy+.05,HL-.42);B.add(cl);const ey=new T.Mesh(new T.TorusGeometry(.035,.01,6,12),cm2);ey.position.set(0,RG[NU].gy-.1,HL-.02);B.add(ey)}
    // an outboard motor clamped to the stern: cowling, shaft down into the water, a skeg and a three-blade prop, and a tiller reaching forward
-   {const tr=new T.Mesh(new T.BoxGeometry(Math.max(.2,wid(-HL+.04)*2),.3,.05),rim);tr.position.set(0,-.12,-HL+.03);B.add(tr);
-    const mo=new T.Group(),blk=new T.MeshStandardMaterial({color:0x1d1f22,roughness:.45,metalness:.3}),red=new T.MeshStandardMaterial({color:0x8e1418,roughness:.4,metalness:.25}),al=new T.MeshStandardMaterial({color:0x8d9399,roughness:.35,metalness:.7});
+   {const mo=new T.Group(),blk=new T.MeshStandardMaterial({color:0x1d1f22,roughness:.45,metalness:.3}),red=new T.MeshStandardMaterial({color:0x8e1418,roughness:.4,metalness:.25}),al=new T.MeshStandardMaterial({color:0x8d9399,roughness:.35,metalness:.7});
     const cw=new T.Mesh(new T.SphereGeometry(.2,14,10),red);cw.scale.set(.85,1.05,1.25);cw.position.set(0,.18,-.12);mo.add(cw);
     const cap=new T.Mesh(new T.CylinderGeometry(.16,.19,.08,14),blk);cap.position.set(0,.02,-.12);mo.add(cap);
     const stripe=new T.Mesh(new T.BoxGeometry(.32,.035,.46),new T.MeshStandardMaterial({color:0xe8e4da,roughness:.5}));stripe.position.set(0,.2,-.12);stripe.scale.set(1.02,1,1);mo.add(stripe);
@@ -651,10 +715,10 @@ for(let i=0;i<11;i++)for(const sd of[-.8,.8]){const p=new T.Mesh(new T.CylinderG
     const hub=new T.Mesh(new T.CylinderGeometry(.025,.025,.06,8),al);hub.rotation.x=PI/2;prop.add(hub);prop.position.set(0,-.82,-.29);mo.add(prop);
     const til=new T.Mesh(new T.CylinderGeometry(.022,.026,.62,8),blk);til.rotation.x=PI/2-.25;til.position.set(0,.06,.3);mo.add(til);
     const grip=new T.Mesh(new T.CylinderGeometry(.03,.03,.16,8),new T.MeshStandardMaterial({color:0x111111,roughness:.9}));grip.rotation.x=PI/2-.25;grip.position.set(0,.14,.62);mo.add(grip);
-    mo.position.set(0,.02,-HL-.02);mo.traverse(o=>{if(o.isMesh)o.castShadow=true});B.add(mo);B.userData.motor={mo,prop}}
-   const rp=new T.Mesh(new T.TorusGeometry(.13,.03,6,16),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));rp.rotation.x=PI/2;rp.position.set(.12,-.19,HL*.55);B.add(rp);{const tk=new T.Mesh(new T.BoxGeometry(.24,.2,.34),new T.MeshStandardMaterial({color:0xa8281f,roughness:.5,metalness:.2}));tk.position.set(-.16,-.12,-HL*.62);B.add(tk);const tc=new T.Mesh(new T.CylinderGeometry(.03,.03,.04,8),new T.MeshStandardMaterial({color:0x222,roughness:.6}));tc.position.set(-.16,0,-HL*.62+.08);B.add(tc)}
+    mo.position.set(0,.04,-HL-.02);mo.traverse(o=>{if(o.isMesh)o.castShadow=true});B.add(mo);B.userData.motor={mo,prop}}
+   const rp=new T.Mesh(new T.TorusGeometry(.13,.03,6,16),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));rp.rotation.x=PI/2;rp.position.set(.3,-.24,len*.08);B.add(rp);{const tk=new T.Mesh(new T.BoxGeometry(.24,.2,.34),new T.MeshStandardMaterial({color:0xa8281f,roughness:.5,metalness:.2}));tk.position.set(-.3,-.16,-len*.2);B.add(tk);const tc=new T.Mesh(new T.CylinderGeometry(.03,.03,.04,8),new T.MeshStandardMaterial({color:0x222,roughness:.6}));tc.position.set(-.3,-.04,-len*.2+.08);B.add(tc)}
    return B};
- BOATS.length=0;for(const[lx,lz,yw,col,len]of[[1.75,11.8,.06,0x41604a,3.6],[-1.8,14.2,-.12,0xb9b2a2,3.2]]){const b=mkBoat(col,len);b.position.set(lx,0,lz);b.rotation.y=yw;g.add(b);g.updateMatrixWorld(true);const wp0=new T.Vector3();b.getWorldPosition(wp0);g.remove(b);S.add(b);b.position.copy(wp0);const wy0=g.rotation.y+yw;b.rotation.set(0,wy0,0);const B0={b,lx,lz,yw,ph:Math.random()*6,len,x:wp0.x,z:wp0.z,wy:wy0,x0:wp0.x,z0:wp0.z,v:0};BOATS.push(B0);
+ BOATS.length=0;for(const[lx,lz,yw,col,len,sd,rg]of[[1.75,11.8,.06,0x627a82,3.8,17,'PH 4127'],[-1.8,14.2,-.12,0x6a7660,3.5,29,'PH 2261']]){const b=mkBoat(col,len,sd,rg);b.position.set(lx,0,lz);b.rotation.y=yw;g.add(b);g.updateMatrixWorld(true);const wp0=new T.Vector3();b.getWorldPosition(wp0);g.remove(b);S.add(b);b.position.copy(wp0);const wy0=g.rotation.y+yw;b.rotation.set(0,wy0,0);const B0={b,lx,lz,yw,ph:Math.random()*6,len,x:wp0.x,z:wp0.z,wy:wy0,x0:wp0.x,z0:wp0.z,v:0};BOATS.push(B0);
   // a slack mooring line from the bow to the nearest post
   const px=Math.sign(lx)*.8,pz=Math.round((lz+len*.45)/1.4)*1.4,bx=lx+Math.sin(yw)*len*.45,bz=lz+Math.cos(yw)*len*.45,c=new T.CatmullRomCurve3([new T.Vector3(px,.32,pz),new T.Vector3((px+bx)/2,-.12,(pz+bz)/2),new T.Vector3(bx,-.05,bz)]);{const rope=new T.Mesh(new T.TubeGeometry(c,12,.012,4),new T.MeshStandardMaterial({color:0x8a7a5a,roughness:1}));g.add(rope);B0.rope=rope}}
  for(const B of BOATS)B.mot=B.b.userData.motor}
