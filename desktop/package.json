@@ -1,0 +1,36 @@
+{
+  "name": "bigfoot-night-watch",
+  "productName": "Bigfoot Night Watch",
+  "version": "1.0.0",
+  "description": "A survival horror game: a remote cabin, a long night, and something in the woods.",
+  "main": "main.js",
+  "author": "littlejaydon-prog",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "prepare-game": "node scripts/prepare.js",
+    "start": "npm run prepare-game && electron .",
+    "dist": "npm run prepare-game && electron-builder --publish never",
+    "dist:win": "npm run prepare-game && electron-builder --win --publish never",
+    "dist:mac": "npm run prepare-game && electron-builder --mac --publish never",
+    "dist:linux": "npm run prepare-game && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "build": {
+    "appId": "com.littlejaydon.bigfootnightwatch",
+    "productName": "Bigfoot Night Watch",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "game/**/*", "package.json"],
+    "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
+    "asarUnpack": ["node_modules/steamworks.js/**/*"],
+    "win": { "target": [{ "target": "dir", "arch": ["x64"] }] },
+    "mac": { "target": [{ "target": "dir", "arch": ["universal"] }], "category": "public.app-category.games" },
+    "linux": { "target": [{ "target": "dir", "arch": ["x64"] }], "category": "Game" }
+  }
+}

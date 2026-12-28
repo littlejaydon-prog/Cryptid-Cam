@@ -1,0 +1,44 @@
+# Builds the Steam (desktop) version of Bigfoot Night Watch for Windows, macOS and Linux.
+# Runs when you push a tag like v1.0.0, or by hand from the Actions tab ("Run workflow").
+# Each build is attached to the run as a downloadable zip; upload those folders to Steam with SteamPipe.
+name: Desktop build
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: dist:win
+            out: desktop/dist/win-unpacked
+            name: BigfootNightWatch-windows
+          - os: macos-latest
+            cmd: dist:mac
+            out: desktop/dist/mac-universal
+            name: BigfootNightWatch-macos
+          - os: ubuntu-latest
+            cmd: dist:linux
+            out: desktop/dist/linux-unpacked
+            name: BigfootNightWatch-linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run ${{ matrix.cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.out }}
+          if-no-files-found: error
