@@ -412,25 +412,26 @@ normal=normalize(abs(rkDt)*normal-sign(rkDt)*(rkHx*rkR1+rkHy*rkR2));}`;
 const LEAF=(()=>{
  const W={lfTime:{value:0},lfWind:{value:new T.Vector2(1,0)},lfStr:{value:.6},lfFlow:{value:0},lfAir:{value:1}};
  // 4-cell leaf atlas: oak, maple, birch, willow; neutral tan so per-leaf tints give the colours
- const tex=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647;
-  const prof=[t=>Math.pow(Math.sin(PI*t),.7)*(.6+.4*Math.abs(Math.sin(t*PI*4.5)))*.42,null,t=>Math.pow(Math.sin(PI*t),.85)*.3*(1+.07*Math.sin(t*95)),t=>Math.sin(PI*Math.pow(t,.75))*.17];
-  for(let k=0;k<4;k++){g.save();g.translate(k*128+64,64);g.rotate((R()-.5)*.3);const path=new Path2D();
-   if(k===1){for(let i=0;i<=160;i++){const a=i/160*2*PI,rr=50*(.42+.58*Math.pow(Math.abs(Math.cos(2.5*(a+PI/2))),.6))*(1+.05*Math.sin(a*40));i?path.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):path.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}}
-   else{const w=prof[k];for(let i=0;i<=40;i++){const t=i/40;i?path.lineTo(-w(t)*100,46-t*100):path.moveTo(-w(t)*100,46-t*100)}for(let i=40;i>=0;i--){const t=i/40;path.lineTo(w(t)*100,46-t*100)}}
-   path.closePath();g.strokeStyle='rgb(112,80,50)';g.lineWidth=2.5;g.beginPath();g.moveTo(0,k===1?0:44);g.lineTo(0,62);g.stroke();
-   g.save();g.clip(path);const gr=g.createLinearGradient(0,50,0,-50);gr.addColorStop(0,'rgb(206,176,124)');gr.addColorStop(1,'rgb(238,212,152)');g.fillStyle=gr;g.fillRect(-64,-64,128,128);
-   for(let i=0;i<26;i++){g.fillStyle=`rgba(${100+R()*40|0},${62+R()*30|0},${30+R()*20|0},${.12+R()*.25})`;g.beginPath();g.arc((R()-.5)*100,(R()-.5)*110,3+R()*14,0,7);g.fill()}
-   for(let i=0;i<140;i++){g.fillStyle=R()<.5?'rgba(80,50,25,.35)':'rgba(255,240,200,.25)';g.fillRect((R()-.5)*110,(R()-.5)*120,1.5,1.5)}
-   g.strokeStyle='rgba(105,72,44,.55)';g.lineWidth=1.6;g.beginPath();
-   if(k===1){for(let j=0;j<5;j++){const a=-PI/2+j*2*PI/5;g.moveTo(0,0);g.lineTo(Math.cos(a)*44,Math.sin(a)*44)}}
-   else{g.moveTo(0,46);g.lineTo(0,-52);for(let t=.12;t<.9;t+=.11){const y=46-t*100,w=prof[k](t)*80;g.moveTo(0,y);g.lineTo(-w,y-12);g.moveTo(0,y);g.lineTo(w,y-12)}}
-   g.stroke();g.restore();g.strokeStyle='rgba(95,62,35,.6)';g.lineWidth=2.5;g.stroke(path);
-   if(k!==3){g.globalCompositeOperation='destination-out';for(let i=0;i<4;i++){g.beginPath();g.arc((R()-.5)*50,(R()-.5)*70,1.5+R()*3.5,0,7);g.fill()}g.globalCompositeOperation='source-over'}
-   g.restore()}
+ const tex=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let s=11;const R=()=>(s=s*16807%2147483647)/2147483647;g.lineCap='round';
+  const ndl=(x,y,a,L,w)=>{const v=R(),ex=x+Math.cos(a)*L,ey=y+Math.sin(a)*L,bx=(R()-.5)*L*.12,by=(R()-.5)*L*.12;
+   g.strokeStyle='rgba(60,40,22,.55)';g.lineWidth=w+1.2;g.beginPath();g.moveTo(x+1,y+1.2);g.quadraticCurveTo((x+ex)/2+bx+1,(y+ey)/2+by+1.2,ex+1,ey+1.2);g.stroke();
+   g.strokeStyle=`rgb(${200+v*40|0},${168+v*40|0},${118+v*34|0})`;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+ex)/2+bx,(y+ey)/2+by,ex,ey);g.stroke();
+   g.strokeStyle='rgba(255,245,215,.35)';g.lineWidth=Math.max(.6,w*.35);g.beginPath();g.moveTo(x,y-w*.2);g.quadraticCurveTo((x+ex)/2+bx,(y+ey)/2+by-w*.2,ex,ey-w*.2);g.stroke()};
+  const inC=(cx,rad)=>{const a=R()*6.283,d=Math.sqrt(R())*rad;return[cx+Math.cos(a)*d,64+Math.sin(a)*d]};
+  // 0: a loose scatter of needles lying every which way
+  for(let i=0;i<34;i++){const[x,y]=inC(64,34),a=R()*6.283,L=30+R()*30;ndl(x-Math.cos(a)*L/2,y-Math.sin(a)*L/2,a,L,2.6)}
+  // 1: a dense mat
+  for(let i=0;i<80;i++){const[x,y]=inC(192,40),a=R()*6.283,L=24+R()*26;ndl(x-Math.cos(a)*L/2,y-Math.sin(a)*L/2,a,L,2.4)}
+  // 2: needles still in their bundles of two and three, fanned from a little sheath
+  for(let i=0;i<9;i++){const[x,y]=inC(320,34),a=R()*6.283,n=2+(R()<.4?1:0),L=36+R()*22;for(let k=0;k<n;k++)ndl(x,y,a+(k-(n-1)/2)*(.12+R()*.1),L,2.6);g.fillStyle='rgb(90,60,36)';g.beginPath();g.arc(x,y,2.6,0,7);g.fill()}
+  // 3: a short dead twig, still holding some of its needles
+  {const a=(R()-.5)*.8,x0=448-Math.cos(a)*48,y0=64-Math.sin(a)*48;g.strokeStyle='rgb(110,80,52)';g.lineWidth=4;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+Math.cos(a)*96,y0+Math.sin(a)*96);g.stroke();
+   for(let i=0;i<40;i++){const t=R(),x=x0+Math.cos(a)*96*t,y=y0+Math.sin(a)*96*t,sd=R()<.5?-1:1;ndl(x,y,a+sd*(.7+R()*.5),12+R()*10,2.2)}
+   for(let i=0;i<10;i++){const[x,y]=inC(448,40),b=R()*6.283,L=22+R()*20;ndl(x,y,b,L,2.4)}}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t})();
  const lit=(()=>{const N=1024,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');let s=53;const R=()=>(s=s*16807%2147483647)/2147483647;
   g.fillStyle='#2b2016';g.fillRect(0,0,N,N);for(let i=0;i<500;i++){g.fillStyle=`rgba(${20+R()*30|0},${14+R()*20|0},${8+R()*12|0},.5)`;g.beginPath();g.arc(R()*N,R()*N,4+R()*20,0,7);g.fill()}
-  const TN=['#8a5a2e','#6e4524','#a5742f','#9a4a22','#5a3c22','#b38a3a','#7a5530','#4a3220','#8c6a3a','#a35a28'],spr=[];
+  const TN=['#9a6234','#7e4a26','#a8703a','#6a4a30','#5a3e26','#b07a44','#8a5a32','#4a3424','#76643e','#94582c'],spr=[];
   for(let k=0;k<4;k++)for(const tc of TN){const o=document.createElement('canvas');o.width=o.height=128;const q=o.getContext('2d');q.drawImage(tex.image,k*128,0,128,128,0,0,128,128);q.globalCompositeOperation='multiply';q.fillStyle=tc;q.fillRect(0,0,128,128);q.globalCompositeOperation='destination-in';q.drawImage(tex.image,k*128,0,128,128,0,0,128,128);spr.push(o)}
   g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=5;g.shadowOffsetX=2;g.shadowOffsetY=3;
   for(let i=0;i<2600;i++){if(i%450===449){g.shadowColor='transparent';g.fillStyle='rgba(22,15,8,.22)';g.fillRect(0,0,N,N);g.shadowColor='rgba(0,0,0,.5)'}
@@ -459,7 +460,7 @@ const LEAF=(()=>{
   for(let i=0;i<2600;i++){const x=x0+R()*CELL,z=z0+R()*CELL;if(R()>dens(x,z)*.45)continue;const cone=R()<.18;Q.setFromEuler(E.set((R()-.5)*.15,R()*6.283,(R()-.5)*.15));
    if(cone){const k=.8+R()*.5;P.set(x,gy(x,z)+.03*k,z);S2.set(k,k,k);B.push(M.compose(P,Q,S2).clone())}else{const L=.2+Math.pow(R(),1.6)*1.1,w=.7+R()*1.1;P.set(x,gy(x,z)+.012*w,z);S2.set(L,w,w);A.push(M.compose(P,Q,S2).clone())}}
   const out=[];for(const[L,geo,mat]of[[A,stickG,stickM],[B,coneG,coneM]]){if(!L.length)continue;const m=new T.InstancedMesh(geo,mat,L.length);L.forEach((mx,i)=>m.setMatrixAt(i,mx));m.frustumCulled=false;m.receiveShadow=true;out.push(m)}return out}
- const COLS=[[.07,.5,.24],[.05,.55,.22],[.09,.55,.3],[.11,.55,.33],[.07,.3,.14],[.06,.35,.18],[.15,.45,.3],[.03,.5,.2]];
+ const COLS=[[.065,.42,.24],[.06,.45,.2],[.075,.38,.27],[.08,.3,.31],[.07,.22,.18],[.065,.18,.23],[.15,.2,.24],[.055,.42,.17]];
  const tint=(R,c)=>{const k=COLS[R()*COLS.length|0];return c.setHSL(k[0]+(R()-.5)*.02,k[1],k[2]*(.8+R()*.4))};
  const geo=new T.PlaneGeometry(1,1);geo.rotateX(-PI/2);
  const PROJ=`vec4 mvPosition=vec4(transformed,1.);
@@ -487,7 +488,7 @@ transformed=lfWP+lp;`;
  // build one chunk's litter (own RNG, so the seeded world layout is untouched)
  function floor(cx,cz){let s=(Math.abs(hsh(cx,cz,91))%2147483646)+1;const R=()=>(s=s*16807%2147483647)/2147483647,x0=cx*CELL,z0=cz*CELL,L=[];
   const TR=36000,MX=new Float32Array(TR*16),CO=new Float32Array(TR*3),AT=new Float32Array(TR*3);let n=0;
-  for(let i=0;i<TR;i++){const x=x0+R()*CELL,z=z0+R()*CELL;if(R()>Math.min(1,dens(x,z)*1.3))continue;const sz=.12+R()*.14;Qq.setFromEuler(Ee.set((R()-.5)*.25,R()*6.283,(R()-.5)*.25));Pv.set(x,gy(x,z)+.012+R()*.02,z);Sc.set(sz,1,sz);
+  for(let i=0;i<TR;i++){const x=x0+R()*CELL,z=z0+R()*CELL;if(R()>Math.min(1,dens(x,z)*1.3))continue;const sz=.16+R()*.18;Qq.setFromEuler(Ee.set((R()-.5)*.25,R()*6.283,(R()-.5)*.25));Pv.set(x,gy(x,z)+.012+R()*.02,z);Sc.set(sz,1,sz);
    M4.compose(Pv,Qq,Sc).toArray(MX,n*16);tint(R,Cc).toArray(CO,n*3);AT[n*3]=R()*4|0;AT[n*3+1]=R();AT[n*3+2]=0;n++}
   if(!n)return null;const g=geo.clone(),m=new T.InstancedMesh(g,floorM,n);
   m.instanceMatrix.array.set(MX.subarray(0,n*16));m.instanceColor=new T.InstancedBufferAttribute(CO.slice(0,n*3),3);
@@ -566,18 +567,32 @@ const hsl=(h,a,b)=>C.setHSL(h,a,b).getHex();
 const cl=(Ls,p,sz,col,n)=>{for(let q=0;q<n;q++)card(Ls,p,new T.Vector3(r()-.5,r()-.3,r()-.5),sz,sz*(.9+r()*.3),col,r()*3)};
 const TRF=[],CFF=[];
 const trF=new T.CylinderGeometry(1,1,1,10,10,true);trF.translate(0,.5,0);{const P=trF.attributes.position;for(let i=0;i<P.count;i++){const t=P.getY(i),rr=.03+.97*Math.pow(1-t,1.3)+.25*Math.max(0,1-t*9);P.setX(i,P.getX(i)*rr);P.setZ(i,P.getZ(i)*rr)}trF.computeVertexNormals()}
-function genFir(x,z,H,lod){const y=gy(x,z)-.3,tw=.28+H*.011;Q.setFromEuler(Eu.set((r()-.5)*.03,r()*6,(r()-.5)*.03));add(TRF,V.set(x,y,z),Q,Sv.set(tw,H,tw),0xffffff);
-const lv=Math.floor(H*[1.25,1.1,.95][lod]),Rm=H*(.24+r()*.05),nt=[5,3,2][lod],ts=[1,1.25,1.4][lod];
-for(let k=0;k<lv;k++){const t=k/lv,yy=y+H*(.04+.92*t),R=Rm*Math.pow(1-t,.85)+.3,nb=lod===0?6+(r()*3|0):5,a0=r()*6;
-for(let b=0;b<nb;b++){const a=a0+b*6.283/nb+(r()-.5)*.5,dir=new T.Vector3(Math.cos(a),-.32-.15*(1-t)+(r()-.5)*.1,Math.sin(a)).normalize(),p0=new T.Vector3(x,yy,z),fl=R*(.85+r()*.35),p1=p0.clone().addScaledVector(dir,fl);
-if(t<.16&&r()<.6){if(lod===0){const q1=p0.clone().addScaledVector(dir,fl*.7);branch(p0,q1,.022);for(let d2=0;d2<3;d2++){const tb=p0.clone().lerp(q1,.3+d2*.25);branch(tb,tb.clone().add(new T.Vector3((r()-.5)*.6,-.15-r()*.2,(r()-.5)*.6)),.008)}}continue}
-if(lod===0)branch(p0,p1,Math.max(.012,.05*(1-t)+.012));const col=hsl(.3+r()*.08,.16+r()*.1,.66+t*.16+r()*.12);
+// conifers come in several forms, picked per tree: full and dense; thin and sparse with gaps you can see through; a narrow spire;
+// a broad one with level, upswept limbs; an old tree with a high ragged crown over a bare trunk; a drooping, dark one.
+// Each also gets its own shade of green (blue-green to yellow-green), its own lean and its own number of limbs.
+const FIRF=[['full',.32],['sparse',.24],['spire',.14],['broad',.12],['old',.1],['droop',.08]];
+function genFir(x,z,H,lod){let fr=r(),F='full';for(const[k,w]of FIRF){if(fr<w){F=k;break}fr-=w}
+const hue=.27+r()*.11,sat=.1+r()*.16,lit0=.6+r()*.14,lean=F==='old'?.06:.03,gap=F==='sparse'?.3+r()*.25:F==='old'?.25:r()<.3?.12:0;
+const Hh=F==='spire'?H*1.08:F==='broad'?H*.9:F==='old'?H*1.15:H;
+const y=gy(x,z)-.3,tw=(.28+Hh*.011)*(F==='old'?1.25:F==='spire'?.85:1);Q.setFromEuler(Eu.set((r()-.5)*lean,r()*6,(r()-.5)*lean));add(TRF,V.set(x,y,z),Q,Sv.set(tw,Hh,tw),0xffffff);
+const wid={full:.24,sparse:.22,spire:.13,broad:.31,old:.2,droop:.25}[F],base={full:.04,sparse:.1,spire:.03,broad:.05,old:.45,droop:.04}[F],dead=F==='old'?0:F==='sparse'?.3:.16;
+const lv=Math.max(4,Math.floor(Hh*[1.25,1.1,.95][lod]*(F==='sparse'?.6:F==='old'?.55:F==='spire'?1.15:1))),Rm=Hh*(wid+r()*.05),nt=[5,3,2][lod],ts=[1,1.25,1.4][lod];
+const nb0=F==='sparse'?3:F==='old'?3:F==='spire'?5:6,dy0={full:-.32,sparse:-.3,spire:-.38,broad:-.05,old:-.25,droop:-.62}[F],prof={full:.85,sparse:.85,spire:1.1,broad:.7,old:.6,droop:.9}[F];
+// the old tree: stubs of long-dead limbs all the way up its bare lower trunk
+if(F==='old'&&lod===0)for(let k=0;k<10;k++){const yy=y+Hh*(.08+.36*k/10),a=r()*6.28,d=new T.Vector3(Math.cos(a),-.1-r()*.2,Math.sin(a)).normalize(),p0=new T.Vector3(x,yy,z);branch(p0,p0.clone().addScaledVector(d,.4+r()*1.2),.03)}
+for(let k=0;k<lv;k++){const t=k/lv,yy=y+Hh*(base+(.96-base)*t),R=Rm*Math.pow(1-t,prof)+.3,nb=lod===0?nb0+(r()*3|0):Math.max(3,nb0-1),a0=r()*6;
+for(let b=0;b<nb;b++){const a=a0+b*6.283/nb+(r()-.5)*.6,dir=new T.Vector3(Math.cos(a),dy0-.15*(1-t)+(r()-.5)*.12+(F==='broad'?.2*t:0),Math.sin(a)).normalize(),p0=new T.Vector3(x,yy,z),fl=R*(.75+r()*.5)*(F==='old'&&r()<.3?.5:1),p1=p0.clone().addScaledVector(dir,fl);
+if(r()<gap*(1-t*.5))continue;
+if(t<dead&&r()<.6){if(lod===0){const q1=p0.clone().addScaledVector(dir,fl*.7);branch(p0,q1,.022);for(let d2=0;d2<3;d2++){const tb=p0.clone().lerp(q1,.3+d2*.25);branch(tb,tb.clone().add(new T.Vector3((r()-.5)*.6,-.15-r()*.2,(r()-.5)*.6)),.008)}}continue}
+if(lod===0)branch(p0,p1,Math.max(.012,.05*(1-t)+.012));const col=hsl(hue+(r()-.5)*.03,sat+r()*.06,lit0+t*.16+r()*.1);
 card(CFF,p0.clone().addScaledVector(dir,fl*.1),dir,fl*(lod===2?.6:.5),fl*(lod===2?1.0:.95),col,.3);
-const pr=new T.Vector3().crossVectors(dir,Up).normalize();
-for(let j2=0;j2<nt;j2++){const tt=.12+.88*j2/nt,sd2=j2%2?1:-1,tb=p0.clone().lerp(p1,tt),lt=fl*(.5*(1.05-tt)+.14),td=dir.clone().multiplyScalar(.62).addScaledVector(pr,sd2*.7).add(new T.Vector3(0,-.28,0)).normalize(),te=tb.clone().addScaledVector(td,lt);
+const pr=new T.Vector3().crossVectors(dir,Up).normalize(),ntt=F==='sparse'||F==='old'?Math.max(2,nt-1):nt;
+for(let j2=0;j2<ntt;j2++){const tt=.12+.88*j2/ntt,sd2=j2%2?1:-1,tb=p0.clone().lerp(p1,tt),lt=fl*(.5*(1.05-tt)+.14),td=dir.clone().multiplyScalar(.62).addScaledVector(pr,sd2*.7).add(new T.Vector3(0,F==='droop'?-.5:-.28,0)).normalize(),te=tb.clone().addScaledVector(td,lt);
 if(lod===0)branch(tb,te,.009);card(CF,tb,td,lt*.85*ts,lt*1.05*ts,col,0);card(CF,tb,td,lt*.8*ts,lt*1.0*ts,col,1.57)}
-{const up=dir.clone().setY(Math.abs(dir.y)*.6+.25).normalize();card(CF,p1,up,fl*.3,fl*.42,col,0);card(CF,p1,up,fl*.28,fl*.4,col,1.57)}}}
-for(let q=0;q<(lod?2:4);q++)card(CF,V.set(x,y+H*.95,z),new T.Vector3((r()-.5)*.12,1,(r()-.5)*.12),.4,H*.07,hsl(.3,.2,.8),q*.8)}
+{const up=dir.clone().setY(Math.abs(dir.y)*.6+(F==='droop'?-.2:.25)).normalize();card(CF,p1,up,fl*.3,fl*.42,col,0);card(CF,p1,up,fl*.28,fl*.4,col,1.57)}}}
+// the leader: a sharp spire on most, a broken or forked top on some old trees
+if(F==='old'&&r()<.5){for(let q=0;q<2;q++){const d=new T.Vector3((q?.5:-.5),1,(r()-.5)*.5).normalize();card(CF,V.set(x,y+Hh*.93,z),d,.5,Hh*.06,hsl(hue,sat,lit0+.15),q*1.57)}}
+else for(let q=0;q<(lod?2:4);q++)card(CF,V.set(x,y+Hh*.95,z),new T.Vector3((r()-.5)*.12,1,(r()-.5)*.12),.4,Hh*(F==='spire'?.1:.07),hsl(hue,sat,lit0+.15),q*.8)}
 function genBirch(x,z,H,lod){const y=gy(x,z)-.1,tw=.1+H*.006;Q.setFromEuler(Eu.set((r()-.5)*.03,r()*6,(r()-.5)*.03));add(TB,V.set(x,y,z),Q,Sv.set(tw,H,tw),0xffffff);
 const nbr=lod===0?12+(r()*6|0):lod===1?8:5;
 for(let b=0;b<nbr;b++){const t=b/nbr,a=r()*6.28,p0=new T.Vector3(x,y+H*(.4+.55*t),z),dir=new T.Vector3(Math.cos(a)*.8,.6-t*.3,Math.sin(a)*.8).normalize(),p1=p0.clone().addScaledVector(dir,(1-t*.5)*(1.6+r()*1.6)),col=hsl(.17+r()*.06,.5,.6+r()*.2);
